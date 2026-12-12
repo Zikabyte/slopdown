@@ -8,3 +8,5 @@ slopdown.exe
 *.jsonl.zst
 *.zst
 .env
+# Synthetic test fixtures are allowed (never commit real logs)
+!**/testdata/*.jsonl
