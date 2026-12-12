@@ -1,0 +1,10 @@
+# Build output
+slopdown.exe
+/slopdown
+/dist/
+
+# Privacy guard
+*.jsonl
+*.jsonl.zst
+*.zst
+.env
