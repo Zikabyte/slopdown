@@ -73,8 +73,8 @@ func TestFindCodex(t *testing.T) {
 	if zst != 1 {
 		t.Errorf("compressed files = %d, want 1", zst)
 	}
-	if len(s.Dirs) != 2 {
-		t.Errorf("dirs = %d, want sessions + archived_sessions", len(s.Dirs))
+	if len(s.Dirs) != 2 || len(s.Roots) != 2 {
+		t.Errorf("dirs=%d roots=%d, want sessions + archived_sessions for both", len(s.Dirs), len(s.Roots))
 	}
 }
 
@@ -90,6 +90,9 @@ func TestFindMissingFolders(t *testing.T) {
 	for _, s := range srcs {
 		if s.Found || len(s.Files) != 0 {
 			t.Errorf("%s: found=%v files=%d, want false and 0", s.Agent, s.Found, len(s.Files))
+		}
+		if len(s.Roots) != 0 {
+			t.Errorf("%s: Roots = %v, want none", s.Agent, s.Roots)
 		}
 		if len(s.Dirs) == 0 {
 			t.Errorf("%s: Dirs should still list where we looked", s.Agent)
@@ -111,5 +114,14 @@ func TestFindIsReadOnly(t *testing.T) {
 	after, _ := os.Stat(p)
 	if !before.ModTime().Equal(after.ModTime()) || before.Size() != after.Size() {
 		t.Error("discovery changed a log file")
+	}
+}
+
+func TestFindRootsListsOnlyExistingFolders(t *testing.T) {
+	home := t.TempDir()
+	write(t, home, ".codex/sessions/2026/rollout.jsonl", "{}\n")
+	s := Find(home, Codex)[0]
+	if len(s.Dirs) != 2 || len(s.Roots) != 1 || filepath.Base(s.Roots[0]) != "sessions" {
+		t.Errorf("dirs=%v roots=%v, want 2 dirs and only sessions as a root", s.Dirs, s.Roots)
 	}
 }

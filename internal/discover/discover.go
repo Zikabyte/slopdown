@@ -32,6 +32,7 @@ type File struct {
 type Source struct {
 	Agent string
 	Dirs  []string // folders that were looked in, in priority order
+	Roots []string // the subset of Dirs that exists
 	Found bool     // at least one of Dirs exists
 	Files []File   // sorted by path
 }
@@ -52,6 +53,7 @@ func Find(home string, agents ...string) []Source {
 				continue
 			}
 			src.Found = true
+			src.Roots = append(src.Roots, dir)
 			src.Files = append(src.Files, walk(agent, dir)...)
 		}
 		sort.Slice(src.Files, func(i, j int) bool { return src.Files[i].Path < src.Files[j].Path })
