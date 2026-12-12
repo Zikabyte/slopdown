@@ -1,0 +1,13 @@
+{"ordinal":0,"timestamp":"2026-12-05T09:31:24.000Z","type":"session_meta","payload":{"id":"c1","source":"vscode"}}
+{"ordinal":1,"timestamp":"2026-12-05T09:31:25.000Z","type":"response_item","payload":{"type":"message","role":"developer","id":"d1","content":[{"type":"input_text","text":"instructions"}]}}
+{"ordinal":2,"timestamp":"2026-12-05T09:31:26.000Z","type":"response_item","payload":{"type":"message","role":"user","id":"u0","content":[{"type":"input_text","text":"<environment_context>cwd</environment_context>"}]}}
+{"ordinal":3,"timestamp":"2026-12-05T09:31:27.000Z","type":"turn_context","payload":{"model":"model-gamma","turn_id":"t1"}}
+{"ordinal":4,"timestamp":"2026-12-05T09:31:28.000Z","type":"response_item","payload":{"type":"message","role":"user","id":"u1","content":[{"type":"input_text","text":"please refactor this"}]}}
+{"ordinal":5,"timestamp":"2026-12-05T09:31:29.000Z","type":"response_item","payload":{"type":"reasoning","id":"r1","summary":[]}}
+{"ordinal":6,"timestamp":"2026-12-05T09:31:30.000Z","type":"response_item","payload":{"type":"message","role":"assistant","id":"a1","phase":"commentary","content":[{"type":"output_text","text":"Looking now."}]}}
+{"ordinal":7,"timestamp":"2026-12-05T09:31:31.000Z","type":"response_item","payload":{"type":"function_call","id":"f1","name":"shell","arguments":"{}"}}
+{"ordinal":8,"timestamp":"2026-12-05T09:31:32.000Z","type":"turn_context","payload":{"model":"model-delta","turn_id":"t2"}}
+{"ordinal":9,"timestamp":"2026-12-05T09:31:33.000Z","type":"response_item","payload":{"type":"message","role":"assistant","id":"a2","phase":"final_answer","content":[{"type":"output_text","text":"My mistake, fixed."}]}}
+{"ordinal":10,"timestamp":"2026-12-05T09:31:34.000Z","type":"response_item","payload":{"type":"message","role":"user","id":"u2","content":[{"type":"input_image"},{"type":"input_text","text":"thanks"}]}}
+{"ordinal":11,"timestamp":"2026-12-05T09:31:35.000Z","type":"token_count_record","payload":{}}
+not json at all
