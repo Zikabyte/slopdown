@@ -1,0 +1,287 @@
+# AGENTS.md: slopdown
+
+> **[OPEN]** marks something undecided. **[CALL]** marks a decision the assistant made that the owner has not confirmed yet. Resolve or delete these tags as you go.
+
+## 1. What this is
+
+`slopdown` is a fun terminal app that turns your local AI coding-agent logs into a "year with AI" recap: interactive slides in the terminal, plus a shareable PNG card. Tone: parody and self-roast. It is **not** a usage tracker, a cost tool, or a code-quality linter.
+
+Name: `slopdown` (slop + breakdown/countdown). **[OPEN]** Check availability on GitHub and Homebrew before the first public push. Module path (tentative): `github.com/zikabyte/slopdown`.
+
+## 2. How agents should work in this repo
+
+- Work in small, reviewable steps. One milestone at a time (see section 9). Do not scaffold the whole project unprompted.
+- Ask before adding a dependency, restructuring packages, or changing scope.
+- Write simple, idiomatic Go. No clever abstractions, no premature generics.
+- Prefer the standard library when it is enough.
+- Never claim something works without running it (`go build ./...`, `go vet ./...`, `go test ./...`).
+- UI work: before coding a slide, describe its visual concept (palette, layout, motion) in a few lines and get the owner's yes. Do not settle for the default look.
+
+## 3. Goals, non-goals, anti-goals
+
+**Goals**
+
+- Funny, shareable recap of a year with AI coding agents.
+- **Visual appeal is the main selling point.** Every slide is styled to be as appealing and creative as possible, and each slide has its own visual identity (see 4.1, Visual rule).
+- Works offline, reads local logs only.
+- One-command install (single binary).
+
+**Non-goals**
+
+- No usage/cost dashboards, no billing accuracy.
+- No code-quality scoring of the user's repos.
+- No server, no accounts, no telemetry.
+- No GUI beyond the terminal and the PNG card.
+
+**Anti-goals (would make this a failure even if it works)**
+
+- Shaming people for using AI. The joke is on the user, never on AI users in general.
+- Presenting estimates (water, Slop Index) as science.
+- Leaking prompt or code content anywhere (screen, PNG, logs, test fixtures).
+- Slides that look like one template with different numbers dropped in. A plain, default-looking slide counts as unfinished.
+
+## 4. Product
+
+### Command surface
+
+```
+slopdown                 # run the slides (default)
+slopdown export          # write the share card as PNG
+slopdown doctor          # show which log folders were found and how many sessions parsed
+slopdown debug           # developer diagnostics (counts per agent, slide data readiness). Only exists in debug builds, see 4.6
+```
+
+Flags (on root, persistent):
+
+- `--year <yyyy>`: defaults to the current year.
+- `--agent claude|codex|all`: default `all`.
+- `--lang en|id`: default `en`. **[CALL]** English default because the name and the target audience are English. Indonesian is a later addition.
+- `--water-per-prompt <mL>`: override the water constant (see 4.3).
+- `--demo`: run on built-in sample data (for README GIFs and first-run experience).
+
+### 4.1 Slides
+
+**Writing rule:** every slide label is plain English that says exactly what the number is. The joke lives in the one-line commentary under the number, never in the label itself. A first-time user must understand each slide without knowing what "slop" means.
+
+**Visual rule (the main appeal):** styling is what makes people share this, so each slide is designed, not just printed. Every slide has its own visual identity (its own palette, layout, and motion) drawn from what the slide is about. The heatmap looks like a real contribution graph, the water slide fills up like a glass, and so on. A viewer should want to screenshot any slide. The writing rule above still holds: creativity goes into color, layout, ASCII art, animation, and the commentary line, never into unclear label wording.
+
+Constraints
+
+- Truecolor first, with graceful fallback to 256 and 16 colors. Respect `NO_COLOR`.
+- Must look right at 80x24 and adapt when the terminal is resized.
+- Animations are short, skippable with any key, and can be turned off. **[OPEN]** (flag name)
+- The PNG share card uses the same visual language as the finale.
+
+Visual identity sketches:
+
+| #   | Slide                         | Visual identity idea                                                              |
+| --- | ----------------------------- | --------------------------------------------------------------------------------- |
+| 1   | Hours spent with AI           | Big block-digit counter that counts up, clock or hourglass motif                  |
+| 2   | Your activity this year       | Contribution-graph grid that fills in cell by cell, green shades                  |
+| 3   | Your favorite model           | Podium or trophy, winner name in large letters, share-of-usage bar                |
+| 4   | Your top programming language | File-extension badge in the language's own color, share of edits as a bar         |
+| 5   | Estimated water wasted        | Blue palette, a glass that fills up as the number appears                         |
+| 6   | Your most-used word           | One giant word in huge type, the count stamped next to it                         |
+| 7   | Late-night coding sessions    | Dark night sky with moon and stars, a 24-hour strip with the busiest hour glowing |
+| 8   | Other stats                   | Printed like a receipt, four line items and a total                               |
+| 9   | Your Slop Index               | Most dramatic slide: a gauge that fills to the score, then the title is revealed  |
+
+Slides appear in this order. **The Slop Index is always the last slide (the finale).**
+
+| #   | On-screen label                      | Shown as                                                       | Data needed                                     | MVP |
+| --- | ------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------- | --- |
+| 1   | **Hours spent with AI this year**    | total hours, e.g. `~412 h`                                     | session durations (see 4.4)                     | yes |
+| 2   | **Your activity this year**          | GitHub-style heatmap, one cell per day, shaded by prompt count | timestamps                                      | yes |
+| 3   | **Your favorite model this year**    | model name, plus how much of your usage it had                 | model name per assistant message                | yes |
+| 4   | **Your top programming language**    | language name and share of edits                               | file extensions in the agent's edit/write calls | yes |
+| 5   | **Estimated water wasted this year** | one number with a tilde, e.g. `~5 L`                           | prompt count (see 4.3)                          | yes |
+| 6   | **Your most-used word in prompts**   | one word and its count                                         | user text, stopword-filtered (see 10)           | yes |
+| 7   | **Late-night coding sessions**       | sessions after midnight, busiest hour                          | timestamps                                      | yes |
+| 8   | **Other stats from your year**       | four lines, see 4.5                                            | mixed                                           | yes |
+| 9   | **Your Slop Index** (finale)         | score 0-100 plus a title                                       | composite of the signals above                  | yes |
+
+Order is a **[CALL]**: open with the big, easy numbers (1-2), then the model and language, then the funny ones, then the misc slide, then the finale.
+
+The share card (PNG) is made from the finale: it shows the Slop Index and title, plus headline numbers (ex: hours spent with AI, favorite model, estimated water) from slide 1, 2, 3, 5, 6, and 8. It is an export, not a slide.
+
+### 4.2 Slop Index
+
+The finale and climax of the slideshow (the last slide). A parody score from 0 to 100 (higher means more slop), labeled as parody in the UI. It is built only from signals already computed for other slides, so it needs nothing extra from the logs.
+
+**Formula (weights decided by the owner):**
+
+`score = round(30*I + 30*C + 30*P + 10*L)`
+
+Each component is its raw value divided by its "full" value, clamped to the range 0 to 1.
+
+| Component        | What it measures                                                                             | Weight | Counts as 1.0 at **[CALL]** |
+| ---------------- | -------------------------------------------------------------------------------------------- | ------ | --------------------------- |
+| I, Intensity     | average hours spent with AI per active day                                                   | 30     | 6 hours or more             |
+| C, Consistency   | active days divided by days in the selected year (for the current year, days elapsed so far) | 30     | 60% of days or more         |
+| P, Short prompts | share of your prompts shorter than 4 words                                                   | 30     | 40% or more                 |
+| L, Late night    | share of sessions that start between 00:00 and 04:59 local time                              | 10     | 30% or more                 |
+
+Notes:
+
+- An active day is a day with at least one prompt from you.
+- The "full" values are first guesses. Tune them against real logs at milestone 3. Weights and thresholds live in one config struct.
+- The finale shows the score, the title, and two or three of the strongest components in plain words (for example "Late-night sessions: 22%"), so the number is never a mystery. The score is a joke and is never presented as science.
+- The AI's apology count stays on the misc slide and is not part of the score.
+
+**Titles.** Neutral on purpose, with no shared theme. Each has a one-line description shown under it. Chosen by the owner.
+
+| Score  | Title                 | Description                                                                                     |
+| ------ | --------------------- | ----------------------------------------------------------------------------------------------- |
+| 0-20   | `Stack Overflow User` | You learned the hard way, you are going to take AI's job.                                       |
+| 20-40  | `Side-Prompter`       | The AI is on the side. You are still the main character.                                        |
+| 40-60  | `Average Vibe Coder`  | You and the AI build things together, mostly by feel.                                           |
+| 60-80  | `Vibeaholic`          | You open the AI before you open the file. Just one more "make no mistakes" should do the trick. |
+| 80-100 | `Slop King`           | You haven't typed a for loop in years. Your kingdom runs on tokens and a dream.                 |
+
+### 4.3 Estimated water wasted
+
+- Shown as **one number with a tilde** (e.g. `~5 L`), labeled "Estimated water wasted this year", with a small note under it: "rough estimate, not science".
+- Formula: `prompt count x water per prompt`. Default water per prompt: **0.26 mL**, Google's published figure for a median Gemini text prompt. **[CALL]** Chosen because it is the only figure published by a vendor, so it is the most defensible default. Caveats to keep in the README: it covers data-center cooling only, critics say it omits indirect water from electricity, and an earlier academic estimate was about 50 mL per prompt (roughly 200x higher).
+- Agent coding sessions are heavier than a median text prompt, so the number is crude by nature. Make the constant overridable with `--water-per-prompt <mL>` so users can plug in a higher estimate.
+- Convert large values to friendly units (glass, bottle, jerrycan, kiddie pool) as a secondary line. Unit table lives in code, easy to extend.
+- What counts as "a prompt": user messages (low count, simple)
+- **[OPEN]** Re-check the figures before launch; sources may update.
+
+### 4.4 Definitions for the new slides
+
+- **Hours spent with AI:** sum of the time between consecutive events inside a session, with each gap **capped at 10 minutes** so a session left open overnight does not inflate the total. Shown as hours, with a friendly comparison underneath (e.g. "about N movies").
+- **Activity heatmap:** one cell per calendar day of the selected year, in the user's local time zone, shaded by number of prompts. Renders as colored blocks with Lip Gloss; seven rows (weekdays) by about 53 columns (weeks). Must still be readable in a narrow terminal (fallback: show by month).
+- **Top programming language:** map the file extension of every file the agent edited or wrote to a language name (`.go` -> Go, `.py` -> Python, ...). Only the language name and percentage are shown. File names and paths are never shown. Extension map lives in one file and is easy to extend. Needs verification against the real log format.
+- **Most-used word in prompts:** single word only. Lowercase, letters only, at least 3 characters, stopwords removed (English and Indonesian lists), no words that look like identifiers or secrets. Computed in memory; only the winning word and its count leave the aggregation step.
+
+### 4.5 Slide 8: Other stats from your year
+
+One slide, four plain lines, each with a short joke underneath:
+
+1. **Times the AI apologized**: assistant messages matching an apology list ("sorry", "apologize", "my mistake", ...).
+2. **Times you said thank you**: user messages matching a thanks list. include Indonesian ("makasih", "terima kasih") as well as English.
+3. **Times you typed in ALL CAPS**: user messages that are mostly uppercase letters. Definition at least 8 letters and at least 70% uppercase. Code blocks and pasted logs are ignored.
+4. **Your longest streak**: most consecutive calendar days (local time) with at least one session, shown as "N days".
+
+All text matchers live in one file (`internal/stats/matchers.go`) as plain lists so they are easy to edit and test.
+
+### 4.6 `slopdown debug` (developer only)
+
+Diagnostics for the owner while building. It is compiled **only** with the `debug` build tag, so normal builds, `go install`, and releases do not contain it, and `slopdown --help` never lists it. `doctor` is for users ("were my logs found?"). `debug` is for the developer ("what exactly did the parser see?").
+
+Output, all counts, dates, names and folder paths, never message text:
+
+- For each agent (Claude Code, Codex): found or not, log folder path, number of log files (Codex: also how many are `.zst`), total size, first and last event date, sessions, prompts, assistant messages, models seen with their message counts, and how many lines were skipped because they failed to parse.
+- Total prompts across all agents, with the per-agent split.
+- Slide readiness: for each slide, whether the data it needs was found (timestamps, model names, file-edit calls for the top language, and so on). This answers the open question of whether the real logs contain what the slides need.
+- Time taken to discover and parse.
+- Respects `--agent` and `--year`.
+
+A "prompt" is a message you typed, not a tool result or a system message.
+
+How it is built:
+
+- `cmd/debug.go` starts with the line `//go:build debug`, followed by a blank line, and registers itself in `init()`.
+- Run it with `go run -tags debug . debug`, or build with `go build -tags debug -o slopdown-debug.exe .`.
+- Release builds (GoReleaser, `go install`) never pass the tag. Do not add it to the release config.
+- A file excluded by a build tag is not compiled, so a plain `go build ./...` cannot catch mistakes in it. Always run build, vet and tests **both** with and without `-tags debug`.
+- The privacy rules in section 10 apply in full. Folder paths can contain the user's name, so do not paste debug output into public issues without checking it first.
+
+## 5. Data sources (local logs)
+
+All paths are relative to the user's home folder (`%USERPROFILE%` on Windows). **Verify on the real machine; formats change between versions. Do not assume field names: inspect real files first.**
+
+| Agent       | Location                                                                                                                                          | Format            | Confidence                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------- |
+| Claude Code | `~/.claude/projects/<project>/<session>.jsonl` (plus nested subagent files)                                                                       | JSONL             | high                             |
+| Codex       | `~/.codex/sessions/*.jsonl`, `archived_sessions/`; older rollouts may be `.jsonl.zst`                                                             | JSONL, zstd       | high                             |
+| Antigravity | `~/.gemini/antigravity/` and `~/.gemini/antigravity-ide/`; `brain/<id>/.system_generated/logs/transcript.jsonl`; `conversations/*.pb` is protobuf | JSONL (+protobuf) | low, **experimental, after MVP** |
+
+Notes:
+
+- Log lines can be very long. Increase the `bufio.Scanner` buffer (or use `bufio.Reader`).
+- Antigravity layout moved between versions, and some installs have empty `brain/` folders. The parser must tolerate missing data. Skip protobuf for now.
+- `slopdown doctor` exists mostly to make these differences visible.
+
+## 6. Architecture
+
+```
+slopdown/
+├── main.go                  # calls cmd.Execute() only
+├── cmd/
+│   ├── root.go              # default command: runs the slides
+│   ├── export.go            # PNG card
+│   ├── doctor.go
+│   └── debug.go             # //go:build debug (never in release builds)
+└── internal/
+    ├── discover/            # find log files per agent
+    ├── parser/              # stream JSONL -> normalized Events (one file per agent)
+    ├── stats/               # Events -> Stats (counters only)
+    ├── water/               # constants, estimate, unit conversion
+    ├── ui/                  # Bubble Tea model, Lip Gloss styles, slides
+    └── card/                # PNG rendering
+```
+
+Data flow: `discover` -> `parser` (stream, one goroutine per file, bounded) -> normalized `Event` -> `stats` (aggregate into counters) -> `ui` / `card`.
+
+Normalized `Event`: agent, session id, timestamp, model, role (user/assistant), and the message text **held in memory only**. The text is used to update counters and then discarded.
+
+Rules:
+
+- `internal/` packages never import `cmd`. No import cycles.
+- `stats` is pure (no I/O) so it can be table-tested.
+
+## 7. Stack
+
+- Go (latest stable from go.dev/dl). Developed on **Windows + VS Code**; must also build on macOS and Linux.
+- CLI: `github.com/spf13/cobra`.
+- TUI: Bubble Tea **v2** (`charm.land/bubbletea/v2`) and Lip Gloss **v2** (`charm.land/lipgloss/v2`). Many tutorials online use v1; follow the v2 docs and upgrade guide.
+- zstd: `github.com/klauspost/compress/zstd`.
+- PNG: **[OPEN]** `fogleman/gg` vs `golang.org/x/image/font` + `image/draw`. Decide when we reach milestone 6.
+- Release: GoReleaser (Windows/macOS/Linux binaries, Homebrew tap, `go install`).
+- Demo GIF: VHS (Charm).
+
+## 8. Conventions and commands
+
+- Format: `gofmt` (the VS Code Go extension does it on save). Lint: `go vet ./...`.
+- Tests: `go test ./...`. Use table-driven tests. **Fixtures are synthetic only; never commit real logs.**
+- Errors: return and wrap with `%w`; no panics for expected failures. User-facing errors are short and funny-but-clear.
+- No global mutable state. Pass dependencies explicitly.
+- Comments in English, explaining _why_, not _what_.
+- Common commands: `go run .`, `go run . --demo`, `go build ./...`, `go test ./...`, `go mod tidy`.
+- Debug build: `go run -tags debug . debug`, `go build -tags debug ./...`, `go vet -tags debug ./...`. Run checks both with and without the tag (see 4.6).
+
+## 9. Milestones
+
+1. Read one Claude Code JSONL file and print message count and favorite model.
+2. Walk the whole log folder as a Cobra command. Add `slopdown debug` here (debug build only); it is how we check that the parser sees the real logs.
+3. Add stats: hours spent, heatmap data, top language, most-used word, late-night sessions, estimated water, and the misc stats (apologies, thank-yous, ALL CAPS, longest streak).
+4. Bubble Tea slideshow with Lip Gloss styles, driven by `--demo` data first. Styling is the point of this milestone: one slide at a time, each with its own look (see 4.1, Visual rule).
+5. Codex support (including `.zst`).
+6. PNG share card.
+7. GoReleaser, README, demo GIF, launch.
+8. After MVP: Antigravity (experimental), `--lang id`.
+
+## 10. Privacy and safety (hard rules)
+
+- Everything runs locally. **No network calls**, ever, unless the owner explicitly decides otherwise.
+- Never print, store, or render prompt or response text. Only aggregate numbers (and model names) reach the screen or the card.
+- No prompt excerpts in error messages or debug output. `slopdown debug` prints counts, dates, model names and folder paths only.
+- The only text-derived string allowed on screen is the single most-used word (see 4.4). Everything else text-based is a count.
+- Do not modify or delete anything under the agents' log folders. Read-only.
+- Real logs never go in the repo, tests, issues, or screenshots.
+
+## 11. Launch notes
+
+- Keep the GitHub repo **private** until the README and GIF are ready; launch in one go (star velocity matters more than a slow trickle).
+- License: MIT.
+- README must say plainly: parody, estimates are rough, not affiliated with any AI vendor or music service.
+- Do not put AI vendor names in the project or command name.
+- Launch plan: a Show HN and Reddit post on the same day, v0.1 release, submit to awesome lists.
+
+## 12. Open questions for the owner
+
+- [ ] Final name (`slopdown`) and availability check.
+- [ ] Verify against real logs that everything the new slides need exists (tool-call file extensions for top language, timestamps for sessions). Drop any slide whose data is missing.
+- [ ] PNG library.
+- [ ] Do we want a plugin interface for community-contributed parsers? (Good for contributors, adds scope.)
