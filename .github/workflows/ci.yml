@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only: CI only needs to look at the code.
+permissions:
+  contents: read
+
+# A new push to the same PR cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "These files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: go mod tidy
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum
+
+      # Real agent logs must never reach the repo. Only synthetic fixtures
+      # under testdata/ are allowed.
+      - name: No log files outside testdata
+        run: |
+          bad=$(git ls-files | grep -E '\.(jsonl|zst)$' | grep -v '/testdata/' || true)
+          if [ -n "$bad" ]; then
+            echo "Log files are only allowed under testdata/:"
+            echo "$bad"
+            exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      # A file excluded by a build tag is not compiled by a plain build, so
+      # vet the debug build too.
+      - name: go vet (debug tag)
+        run: go vet -tags debug ./...
+
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build (debug tag)
+        run: go build -tags debug ./...
+
+      - name: Test (debug tag)
+        run: go test -tags debug ./...
+
+      # The debug command must stay out of normal builds and releases.
+      - name: Release build has no debug command
+        run: |
+          if go run . --help | grep -qi debug; then
+            echo "The debug command leaked into a normal build"
+            exit 1
+          fi
+
+      - name: Race detector
+        if: runner.os == 'Linux'
+        run: go test -race ./...
