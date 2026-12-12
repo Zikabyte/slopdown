@@ -74,29 +74,19 @@ func writeDoctor(w io.Writer, res *scanResult) {
 }
 
 func writeDoctorFiles(w io.Writer, res *scanResult, src discover.Source) {
-	var size int64
-	var subagents, compressed int
-	for _, f := range src.Files {
-		size += f.Size
-		if f.Subagent {
-			subagents++
-		}
-		if f.Compressed {
-			compressed++
-		}
-	}
+	totals := totalsOf(src.Files)
 	var notes []string
-	if subagents > 0 {
-		notes = append(notes, fmt.Sprintf("%d subagent", subagents))
+	if totals.Subagents > 0 {
+		notes = append(notes, fmt.Sprintf("%d subagent", totals.Subagents))
 	}
-	if compressed > 0 {
-		notes = append(notes, fmt.Sprintf("%d compressed", compressed))
+	if totals.Compressed > 0 {
+		notes = append(notes, fmt.Sprintf("%d compressed", totals.Compressed))
 	}
 	files := fmt.Sprintf("%d", len(src.Files))
 	if len(notes) > 0 {
 		files += " (" + strings.Join(notes, ", ") + ")"
 	}
-	fmt.Fprintf(w, "     %-9s %s, %s\n", "files:", files, formatBytes(size))
+	fmt.Fprintf(w, "     %-9s %s, %s\n", "files:", files, formatBytes(totals.Size))
 
 	a := res.Summary.Agent(src.Agent)
 	fmt.Fprintf(w, "     %-9s %s, %s, %s\n", fmt.Sprintf("in %d:", res.Year),

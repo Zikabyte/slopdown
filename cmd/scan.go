@@ -81,3 +81,24 @@ func (r *scanResult) resultsFor(agent string) []parser.FileResult {
 	}
 	return out
 }
+
+// fileTotals adds up the files of one source.
+type fileTotals struct {
+	Size       int64
+	Subagents  int
+	Compressed int
+}
+
+func totalsOf(files []discover.File) fileTotals {
+	var t fileTotals
+	for _, f := range files {
+		t.Size += f.Size
+		if f.Subagent {
+			t.Subagents++
+		}
+		if f.Compressed {
+			t.Compressed++
+		}
+	}
+	return t
+}
