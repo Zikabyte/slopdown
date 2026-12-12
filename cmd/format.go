@@ -62,3 +62,11 @@ func formatInt(n int) string {
 	}
 	return s
 }
+
+// count formats "1 session" or "2 sessions" with thousands separators.
+func count(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return formatInt(n) + " " + noun + "s"
+}

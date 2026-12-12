@@ -42,3 +42,15 @@ func TestDisplayPath(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestCount(t *testing.T) {
+	tests := []struct {
+		n    int
+		want string
+	}{{0, "0 prompts"}, {1, "1 prompt"}, {2, "2 prompts"}, {1647, "1,647 prompts"}}
+	for _, tc := range tests {
+		if got := count(tc.n, "prompt"); got != tc.want {
+			t.Errorf("count(%d) = %q, want %q", tc.n, got, tc.want)
+		}
+	}
+}
