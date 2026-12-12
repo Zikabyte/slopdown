@@ -257,10 +257,8 @@ Rules:
 2. Walk the whole log folder as a Cobra command. Add `slopdown debug` here (debug build only); it is how we check that the parser sees the real logs.
 3. Add stats: hours spent, heatmap data, top language, most-used word, late-night sessions, estimated water, and the misc stats (apologies, thank-yous, ALL CAPS, longest streak).
 4. Bubble Tea slideshow with Lip Gloss styles, driven by `--demo` data first. Styling is the point of this milestone: one slide at a time, each with its own look (see 4.1, Visual rule).
-5. Codex support (including `.zst`).
-6. PNG share card.
-7. GoReleaser, README, demo GIF, launch.
-8. After MVP: Antigravity (experimental), `--lang id`.
+5. PNG share card.
+6. GoReleaser, README, demo GIF, launch.
 
 ## 10. Privacy and safety (hard rules)
 
