@@ -41,6 +41,26 @@ func (c *canvas) setBG(x, y int, ch rune, fg, bg color.Color) {
 	c.cells[y*c.w+x] = cell{ch: ch, fg: fg, bg: bg}
 }
 
+// paint gives every cell of a rectangle a background color unless it already
+// has one, so a "sheet of paper" can sit behind text that was drawn without
+// caring about it.
+func (c *canvas) paint(x, y, w, h int, bg color.Color) {
+	for r := y; r < y+h; r++ {
+		for col := x; col < x+w; col++ {
+			if col < 0 || r < 0 || col >= c.w || r >= c.h {
+				continue
+			}
+			cl := &c.cells[r*c.w+col]
+			if cl.bg == nil {
+				cl.bg = bg
+			}
+			if cl.ch == 0 {
+				cl.ch = ' '
+			}
+		}
+	}
+}
+
 // text draws s from (x, y). Spaces overwrite what was there.
 func (c *canvas) text(x, y int, s string, fg color.Color, bold bool) {
 	for i, ch := range []rune(s) {
@@ -97,7 +117,11 @@ func (c *canvas) render(p Palette) string {
 					run = append(run, n.ch)
 					end++
 				}
-				style := p.In(first.fg)
+				fg := first.fg
+				if fg == nil {
+					fg = p.FG
+				}
+				style := p.In(fg)
 				if first.bg != nil {
 					style = style.Background(first.bg)
 				}
@@ -113,7 +137,8 @@ func (c *canvas) render(p Palette) string {
 	return strings.Join(rows, "\n")
 }
 
-func isBlank(c cell) bool { return c.ch == 0 || c.ch == ' ' || c.fg == nil }
+// A cell with a background color is drawn even when it holds only a space.
+func isBlank(c cell) bool { return (c.ch == 0 || c.ch == ' ') && c.bg == nil }
 
 // hash mixes three ints into a stable pseudo-random number. Slides must be
 // pure functions of the Frame, so "random" effects come from this instead of
