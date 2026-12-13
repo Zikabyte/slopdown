@@ -2,48 +2,64 @@ package ui
 
 import (
 	"fmt"
-	"image/color"
 	"math"
 	"strings"
 	"time"
 )
 
-// The closing slide: a sun rises over the horizon, the year turns to the
-// next one, and three keys offer to save a share card. It comes after the
-// Slop Index and is not one of the nine recap slides.
+// The closing slide: the Matrix screen from the welcome comes back as a
+// sign-off. The rain thins out, a short log confirms the verdict, the tagline
+// decodes out of noise, next year rolls over like an odometer and three
+// prompt lines offer to save a share card. It comes after the Slop Index and
+// is not one of the nine recap slides.
 type outroSlide struct{}
 
-var outroPalette = Palette{
-	BG:     hex("#12062B"),
-	FG:     hex("#F3E8FF"),
-	Dim:    hex("#8B7BB8"),
-	Accent: hex("#29E3F5"),
+func (outroSlide) Name() string            { return "outro" }
+func (outroSlide) Palette(Data) Palette    { return welcomePalette }
+func (outroSlide) Duration() time.Duration { return 3000 * time.Millisecond }
+
+// Phases of the animation, as shares of it.
+const (
+	oRainFade   = 0.45 // rain has died out by here
+	oLogStart   = 0.06 // first log line starts typing
+	oLogStep    = 0.07 // gap between log lines
+	oTagStart   = 0.45 // tagline starts decoding
+	oTagEnd     = 0.65 // tagline fully decoded
+	oYearStart  = 0.55 // next year appears and the last digit starts spinning
+	oYearEnd    = 0.85 // the last digit has settled
+	oKeysStart  = 0.85 // first share line appears
+	oKeysStep   = 0.04 // gap between share lines
+	outroFixed  = 3 + 1 + digitH + 3 + 1
+	outroGaps   = 3
+	outroTagRaw = "STAY TUNED FOR SLOPDOWN"
+)
+
+var outroLog = []string{
+	"[ OK ] verdict delivered",
+	"[ OK ] nothing left your machine",
+	"[ OK ] next season loading",
 }
 
-var (
-	outroSunTop    = hex("#FFD23F")
-	outroSunBottom = hex("#FF2E88")
-)
+// outroTagline is the tagline with a space between letters, like a title
+// card.
+var outroTagline = spaced(outroTagRaw)
 
-func (outroSlide) Name() string            { return "outro" }
-func (outroSlide) Palette(Data) Palette    { return outroPalette }
-func (outroSlide) Duration() time.Duration { return 2500 * time.Millisecond }
-
-const (
-	sunR       = 12 // radius in pixels; the sun is the top half of a disc
-	sunW       = 2*sunR + 1
-	sunRows    = sunR / 2
-	outroFixed = sunRows + 1 + 1 + digitH + 1 + 2 + 1
-	outroGaps  = 3
-)
-
-// sunGaps are the pixel rows left empty in the sun, the stripes of a retro
-// sunset. They get thicker toward the bottom.
-var sunGaps = map[int]bool{6: true, 8: true, 10: true, 11: true}
+func spaced(s string) string {
+	runes := []rune(s)
+	out := make([]rune, 0, len(runes)*2)
+	for i, r := range runes {
+		if i > 0 {
+			out = append(out, ' ')
+		}
+		out = append(out, r)
+	}
+	return string(out)
+}
 
 func (outroSlide) Body(f Frame) string {
-	p := outroPalette
+	p := welcomePalette
 	c := newCanvas(f.W, f.H)
+	t := f.T
 
 	budget := min(outroGaps, max(0, f.H-outroFixed))
 	gap := func(i int) int {
@@ -52,105 +68,134 @@ func (outroSlide) Body(f Frame) string {
 		}
 		return 0
 	}
-	// gap(0) under the horizon, gap(1) before the share keys, gap(2) before
-	// the status line.
+	// gap(0) under the log, gap(1) before the share lines, gap(2) before the
+	// status line.
 	y := max(0, (f.H-outroFixed-budget)/2)
-	horizon := y + sunRows
 
-	// The sun rises: only its top part shows, and the visible part grows.
-	visible := int(ease(clamp01(f.T/0.45))*float64(sunR) + 0.5)
-	if visible > 0 {
-		blitPixels(c, (f.W-sunW)/2, horizon-(visible+1)/2, sunW, sunR, visible, nil, func(px, py int) color.Color {
-			if sunGaps[py] {
-				return nil
-			}
-			dx, dy := float64(px-sunR), float64(sunR)-(float64(py)+0.5)
-			if math.Hypot(dx, dy) > sunR+0.5 {
-				return nil
-			}
-			return gradient(sunR, outroSunTop, outroSunBottom)[py]
-		})
+	if t < oRainFade {
+		density := 0.75
+		if t > 0.10 {
+			density = 0.75 * (oRainFade - t) / (oRainFade - 0.10)
+		}
+		c.rain(t, density, welcomeHead, rainTrail)
 	}
-	// The horizon, a line that fades from pink to cyan.
-	lineW := min(f.W-4, 52)
-	line := gradient(lineW, outroSunBottom, p.Accent)
-	for i := 0; i < lineW; i++ {
-		c.set((f.W-lineW)/2+i, horizon, '━', line[i], false)
-	}
-	y = horizon + 1 + gap(0)
+	drawOutroLog(c, p, t, y)
+	y += len(outroLog) + gap(0)
 
-	if f.T >= 0.45 {
-		c.centered(y, "S T A Y   T U N E D   F O R   S L O P D O W N", p.Dim, false)
-	}
+	drawTagline(c, p, t, y)
 	y++
 
-	// The year rolls over like an odometer, ending on next year's number.
-	if f.T >= 0.45 {
-		drawNextYear(c, p, f, y)
+	if t >= oYearStart {
+		drawNextYear(c, f, y)
 	}
 	y += digitH + gap(1)
 
-	if f.T >= 0.8 {
-		drawShareKeys(c, p, f, y)
-	}
-	y += 2 + gap(2)
+	drawShareLines(c, p, f, y)
+	y += len(ShareFormats) + gap(2)
 
 	status := f.Data.Status
 	switch {
 	case status != "":
-		c.centered(y, status, p.FG, true)
-	case f.T >= 1:
-		c.centered(y, "press a key to save a share card · q to quit", p.Dim, false)
+		c.centered(y, "> "+status, p.FG, true)
+	case t >= 1:
+		line := "> press a key to save a share card · q to quit"
+		c.centered(y, line, p.Dim, false)
+		c.set((f.W+len([]rune(line)))/2+1, y, '█', p.Accent, false)
 	}
 	return c.render(p)
 }
 
+// drawOutroLog types the log lines at the top of the layout. While the rain
+// is still falling they sit on a cleared box so they stay readable.
+func drawOutroLog(c *canvas, p Palette, t float64, y int) {
+	width := 0
+	for _, l := range outroLog {
+		width = max(width, len([]rune(l)))
+	}
+	x := (c.w - width) / 2
+	if t >= oLogStart && t < oRainFade {
+		c.clear(x-2, y-1, width+4, len(outroLog)+2)
+	}
+	for i, l := range outroLog {
+		start := oLogStart + float64(i)*oLogStep
+		if t < start {
+			break
+		}
+		runes := []rune(l)
+		n := int(clamp01((t-start)/oLogStep) * float64(len(runes)))
+		c.text(x, y+i, string(runes[:n]), p.Dim, false)
+		// "OK" lights up once it has been typed.
+		if n >= 6 {
+			c.text(x+2, y+i, "OK", p.Accent, true)
+		}
+	}
+}
+
+// drawTagline decodes the tagline out of noise from left to right.
+func drawTagline(c *canvas, p Palette, t float64, y int) {
+	if t < oTagStart {
+		return
+	}
+	runes := []rune(outroTagline)
+	x0 := (c.w - len(runes)) / 2
+	frame := int(t * 40)
+	span := (oTagEnd - oTagStart) * 0.8
+	for i, r := range runes {
+		if r == ' ' {
+			continue
+		}
+		resolved := t >= oTagStart+float64(i)/float64(len(runes))*span+(oTagEnd-oTagStart)*0.2
+		if resolved {
+			c.set(x0+i, y, r, p.Accent, true)
+		} else {
+			c.set(x0+i, y, rune(rainGlyphs[hash(i, 0, frame)%uint32(len(rainGlyphs))]), p.Dim, false)
+		}
+	}
+}
+
 // drawNextYear shows next year in block digits. The last digit spins through
 // a full turn before it settles.
-func drawNextYear(c *canvas, p Palette, f Frame, y int) {
+func drawNextYear(c *canvas, f Frame, y int) {
 	final := itoa(f.Data.Result.Year + 1)
 	last := int(final[len(final)-1] - '0')
-	spin := clamp01((f.T - 0.45) / 0.35)
+	spin := clamp01((f.T - oYearStart) / (oYearEnd - oYearStart))
 	shown := (last + 10 - int(math.Round((1-ease(spin))*11))%10) % 10
-	text := final[:len(final)-1] + itoa(shown)
-	rows := bigRows(text)
+	rows := bigRows(final[:len(final)-1] + itoa(shown))
 	width := len([]rune(rows[0]))
-	colors := gradient(width, outroSunTop, outroSunBottom)
+	colors := gradient(digitH, hex("#B6FFC4"), hex("#00C62E"))
 	x0 := (f.W - width) / 2
 	for r := range rows {
 		for col, ch := range []rune(rows[r]) {
 			if ch != ' ' {
-				c.set(x0+col, y+r, ch, colors[col], true)
+				c.set(x0+col, y+r, ch, colors[r], true)
 			}
 		}
 	}
 }
 
-// drawShareKeys draws the three share options, each as a key and a name with
-// the image size under it. They appear one after the other.
-func drawShareKeys(c *canvas, p Palette, f Frame, y int) {
-	const gap = 6
-	widths := make([]int, len(ShareFormats))
-	total := -gap
-	for i, sf := range ShareFormats {
-		widths[i] = max(len([]rune(sf.label())), len([]rune(sf.size())))
-		total += widths[i] + gap
+// drawShareLines draws the three share options as terminal prompt lines:
+// the key, the platform and the image size, lined up in columns. They appear
+// one after the other.
+func drawShareLines(c *canvas, p Palette, f Frame, y int) {
+	nameW, sizeW := 0, 0
+	for _, sf := range ShareFormats {
+		nameW = max(nameW, len([]rune(sf.Name)))
+		sizeW = max(sizeW, len([]rune(sf.size())))
 	}
+	total := 2 + 3 + 1 + nameW + 2 + sizeW
 	x := (f.W - total) / 2
 	for i, sf := range ShareFormats {
-		if f.T >= 0.8+0.06*float64(i) {
-			label := []rune(sf.label())
-			c.text(x+(widths[i]-len(label))/2, y, "["+sf.Key+"]", p.Accent, true)
-			c.text(x+(widths[i]-len(label))/2+4, y, sf.Name, p.FG, true)
-			size := sf.size()
-			c.text(x+(widths[i]-len([]rune(size)))/2, y+1, size, p.Dim, false)
+		if f.T < oKeysStart+oKeysStep*float64(i) {
+			continue
 		}
-		x += widths[i] + gap
+		c.text(x, y+i, ">", p.Dim, false)
+		c.text(x+2, y+i, "["+sf.Key+"]", p.Accent, true)
+		c.text(x+6, y+i, sf.Name, p.FG, true)
+		c.text(x+6+nameW+2, y+i, sf.size(), p.Dim, false)
 	}
 }
 
-func (s ShareFormat) label() string { return "[" + s.Key + "] " + s.Name }
-func (s ShareFormat) size() string  { return fmt.Sprintf("%d×%d", s.W, s.H) }
+func (s ShareFormat) size() string { return fmt.Sprintf("%d×%d", s.W, s.H) }
 
 // ExportStatus words the outcome of a share attempt for the status line.
 func ExportStatus(path string, err error) string {
