@@ -24,19 +24,16 @@ Pick your platform. Manual installs use the binaries on the
 
 [Windows Terminal](https://aka.ms/terminal) gives the best colors.
 
-#### Package manager (Winget/Scoop)
+#### Package manager (Scoop)
 
-Needs [winget](https://learn.microsoft.com/windows/package-manager/winget/) (included in current Windows) or
-[Scoop](https://scoop.sh) installed.
+Needs [Scoop](https://scoop.sh) installed.
 
 ```powershell
-# winget
-winget install Zikabyte.slopdown
-
-# Scoop
 scoop bucket add zikabyte https://github.com/Zikabyte/scoop-bucket
 scoop install slopdown
 ```
+
+> 😸 Winget Release Coming Soon!
 
 #### Manual
 
@@ -111,7 +108,6 @@ go build -o slopdown .
 ## Use
 
 ```sh
-slopdown --demo     # try it on sample data
 slopdown            # your own year
 slopdown export     # save the share card as PNG (Instagram Story, LinkedIn, X)
 slopdown doctor     # check that your agent logs were found
