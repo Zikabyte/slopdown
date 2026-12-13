@@ -206,7 +206,7 @@ func TestOutroShowsTheStatusAndTheNextYear(t *testing.T) {
 	if !strings.Contains(out, "Saved slopdown-2026-x.png") {
 		t.Error("the status line is missing")
 	}
-	for _, want := range []string{"[1] Instagram", "[2] LinkedIn", "[3] X", "1080×1350", "S T A Y   T U N E D"} {
+	for _, want := range []string{"[1] Instagram", "[2] LinkedIn", "[3] X", "1080×1920", "S T A Y   T U N E D"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("closing slide is missing %q", want)
 		}

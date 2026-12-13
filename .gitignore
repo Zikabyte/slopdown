@@ -3,6 +3,9 @@ slopdown.exe
 /slopdown
 /dist/
 
+# Share cards written by `slopdown export` (they hold your numbers)
+/slopdown-*.png
+
 # Privacy guard
 *.jsonl
 *.jsonl.zst

@@ -1,17 +1,9 @@
 package ui
 
-// Block letters for the wordmark, five cells wide and five rows tall, with
-// the corners cut so they read softer than a plain grid. Only the letters of
-// "SLOPDOWN" exist.
-var letterFont = map[rune][digitH]string{
-	'S': {" ████", "█    ", " ███ ", "    █", "████ "},
-	'L': {"█    ", "█    ", "█    ", "█    ", "█████"},
-	'O': {" ███ ", "█   █", "█   █", "█   █", " ███ "},
-	'P': {"████ ", "█   █", "████ ", "█    ", "█    "},
-	'D': {"████ ", "█   █", "█   █", "█   █", "████ "},
-	'W': {"█   █", "█   █", "█ █ █", "█ █ █", " █ █ "},
-	'N': {"█   █", "██  █", "█ █ █", "█  ██", "█   █"},
-}
+import "github.com/zikabyte/slopdown/internal/blockfont"
+
+// letterFont is the wordmark font, shared with the share card.
+var letterFont = blockfont.Letters
 
 // wordRows draws word in block letters as plain text rows.
 func wordRows(word string) [digitH]string {

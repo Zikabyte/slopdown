@@ -1,20 +1,13 @@
 package ui
 
-import "strings"
+import (
+	"strings"
 
-// Block digits, five cells wide and five rows tall.
-var digitFont = [10][5]string{
-	{"█████", "█   █", "█   █", "█   █", "█████"},
-	{"  █  ", " ██  ", "  █  ", "  █  ", " ███ "},
-	{"█████", "    █", "█████", "█    ", "█████"},
-	{"█████", "    █", "█████", "    █", "█████"},
-	{"█   █", "█   █", "█████", "    █", "    █"},
-	{"█████", "█    ", "█████", "    █", "█████"},
-	{"█████", "█    ", "█████", "█   █", "█████"},
-	{"█████", "    █", "   █ ", "  █  ", "  █  "},
-	{"█████", "█   █", "█████", "█   █", "█████"},
-	{"█████", "█   █", "█████", "    █", "█████"},
-}
+	"github.com/zikabyte/slopdown/internal/blockfont"
+)
+
+// digitFont is the block digit font, shared with the share card.
+var digitFont = blockfont.Digits
 
 const (
 	digitW   = 5

@@ -1,6 +1,8 @@
-package ui
+package stats
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestModelTitleAndFamily(t *testing.T) {
 	tests := []struct {
@@ -16,11 +18,11 @@ func TestModelTitleAndFamily(t *testing.T) {
 		{"", "—", ""},
 	}
 	for _, tc := range tests {
-		if got := modelTitle(tc.id); got != tc.title {
-			t.Errorf("modelTitle(%q) = %q, want %q", tc.id, got, tc.title)
+		if got := ModelTitle(tc.id); got != tc.title {
+			t.Errorf("ModelTitle(%q) = %q, want %q", tc.id, got, tc.title)
 		}
-		if got := modelFamily(tc.id); got != tc.family {
-			t.Errorf("modelFamily(%q) = %q, want %q", tc.id, got, tc.family)
+		if got := ModelFamily(tc.id); got != tc.family {
+			t.Errorf("ModelFamily(%q) = %q, want %q", tc.id, got, tc.family)
 		}
 	}
 }

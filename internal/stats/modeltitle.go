@@ -1,27 +1,14 @@
-package ui
+package stats
 
 import (
 	"strings"
 	"unicode"
 )
 
-// modelFamily says which agent icon goes with a model name: "claude",
-// "codex" for OpenAI's models, or "" when it is not known.
-func modelFamily(id string) string {
-	id = strings.ToLower(id)
-	switch {
-	case strings.HasPrefix(id, "claude"):
-		return "claude"
-	case strings.HasPrefix(id, "gpt"), strings.Contains(id, "codex"):
-		return "codex"
-	}
-	return ""
-}
-
-// modelTitle turns a model id into a short name for the podium, such as
+// ModelTitle turns a model id into a short name for the podium, such as
 // "claude-opus-5-5" into "Opus 5.5". The icon already says "Claude", so the
 // vendor word is dropped. Unknown ids are shown as they are, title-cased.
-func modelTitle(id string) string {
+func ModelTitle(id string) string {
 	id = strings.ToLower(strings.TrimSpace(id))
 	if id == "" {
 		return "—"
@@ -36,7 +23,7 @@ func modelTitle(id string) string {
 			case isDigits(tok):
 				nums = append(nums, tok)
 			default:
-				words = append(words, title(tok))
+				words = append(words, titleCase(tok))
 			}
 		}
 		out := strings.Join(words, " ")
@@ -49,19 +36,19 @@ func modelTitle(id string) string {
 	if tokens[0] == "gpt" && len(tokens) > 1 && isVersion(tokens[1]) {
 		out := "GPT-" + tokens[1]
 		for _, tok := range tokens[2:] {
-			out += " " + title(tok)
+			out += " " + titleCase(tok)
 		}
 		return out
 	}
 
 	words := make([]string, len(tokens))
 	for i, tok := range tokens {
-		words[i] = title(tok)
+		words[i] = titleCase(tok)
 	}
 	return strings.Join(words, " ")
 }
 
-func title(s string) string {
+func titleCase(s string) string {
 	r := []rune(s)
 	if len(r) == 0 {
 		return s
@@ -85,4 +72,18 @@ func isDigits(s string) bool {
 // isVersion is true for things like "5" and "5.5".
 func isVersion(s string) bool {
 	return s != "" && isDigits(strings.ReplaceAll(s, ".", ""))
+}
+
+// ModelFamily says which agent a model belongs to: "claude", "codex" for
+// OpenAI's models, or "" when it is not known. The slideshow and the share
+// card use it to pick an icon.
+func ModelFamily(id string) string {
+	id = strings.ToLower(id)
+	switch {
+	case strings.HasPrefix(id, "claude"):
+		return "claude"
+	case strings.HasPrefix(id, "gpt"), strings.Contains(id, "codex"):
+		return "codex"
+	}
+	return ""
 }

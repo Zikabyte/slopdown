@@ -46,7 +46,7 @@ Name: `slopdown` (slop + breakdown/countdown). **[OPEN]** Check availability on 
 
 ```
 slopdown                 # run the slides (default)
-slopdown export          # write the share card as PNG
+slopdown export          # write the share card as PNG (all three sizes, or --format instagram|linkedin|x)
 slopdown doctor          # show which log folders were found and how many sessions parsed
 slopdown debug           # developer diagnostics (counts per agent, slide data readiness). Only exists in debug builds, see 4.6
 ```
@@ -88,7 +88,7 @@ Visual identity sketches:
 
 Slides appear in this order. **The Slop Index is always the last slide (the finale).**
 
-**Closing slide.** After the Slop Index there is a closing slide (not one of the nine recap slides, not on the share card): the Matrix look of the welcome slide (green on black, the rain thins out, a short sign-off log), "STAY TUNED FOR SLOPDOWN" decoding out of noise and next year's number rolling over like an odometer, then three share keys, shown as terminal prompt lines, for a card in the shape of each platform: `1`/`i` Instagram 1080x1350, `2`/`l` LinkedIn 1200x627, `3`/`x` X 1600x900. The file is saved in the current folder and the status line shows its name. **[CALL]** The Slop Index is still the last of the nine data slides; this slide is an epilogue, like the welcome is a prologue. Until the PNG card exists (milestone 5) the keys show "coming in the next update". `slopdown export --format instagram|linkedin|x` will do the same from the command line. PNG library decided by the owner: `fogleman/gg` with the Go fonts embedded through `golang.org/x/image/font/gofont` (to be added in milestone 5).
+**Closing slide.** After the Slop Index there is a closing slide (not one of the nine recap slides, not on the share card): the Matrix look of the welcome slide (green on black, the rain thins out, a short sign-off log), "STAY TUNED FOR SLOPDOWN" decoding out of noise and next year's number rolling over like an odometer, then three share keys, shown as terminal prompt lines, for a card in the shape of each platform: `1`/`i` Instagram Story 1080x1920, `2`/`l` LinkedIn 1200x627, `3`/`x` X 1600x900. The file is saved in the current folder and the status line shows its name. **[CALL]** The Slop Index is still the last of the nine data slides; this slide is an epilogue, like the welcome is a prologue. The keys call `card.Save` and the same cards come from `slopdown export [--format instagram|linkedin|x|all]` (default `all`, also works with `--demo`). PNG library decided by the owner: `fogleman/gg`, with JetBrains Mono embedded in the binary.
 
 **Welcome slide.** Before slide 1 there is a Matrix-style boot screen (not one of the nine recap slides, and not on the share card, green on black): digital rain, a short typed boot log, then the SLOPDOWN wordmark decoding out of noise, the slogan "Your vibe coding year, unwrapped.", a two-line explanation, the year, and a checklist of the agents that were looked for. Per agent it shows a check and the prompt count for the year, or a cross and "not found" when no prompts exist. Each agent has a small character-art icon (the Claude Code mascot and a terminal-prompt box for Codex), our own approximations and not official logos. The README disclaimer must cover them. Only counts are shown. **[CALL]** "Detected" means prompts found in the selected year, not just a log folder. With `--demo` it says demo data.
 
@@ -107,6 +107,8 @@ Slides appear in this order. **The Slop Index is always the last slide (the fina
 Order is a **[CALL]**: open with the big, easy numbers (1-2), then the model and language, then the funny ones, then the misc slide, then the finale.
 
 The share card (PNG) is made from the finale: it shows the Slop Index and title, plus headline numbers (ex: hours spent with AI, favorite model, estimated water) from slide 1, 2, 3, 5, 6, and 8. It is an export, not a slide.
+
+**Share card design (milestone 5).** **[CALL]** Package `internal/card`. The card is a terminal window, because that is the identity of slopdown: green on black like the welcome slide, a title bar with three dots and `slopdown — ~/<year>`, a prompt line (`$ slopdown --year 2026`, or `--demo`), thin scanlines, and a flat semi-black background behind the window (no rain or other random text there). The SLOPDOWN wordmark is the welcome slide's: the same block letters (shared through `internal/blockfont`, one cell is `u` wide and `2u` tall like a character) with the green gradient and the dark shadow. Under them comes the finale's pixel gauge (the same ring and colors, green to hot pink) with the score in block digits, then the title in extra bold, in the score's color, without brackets and without a shadow (only the SLOPDOWN wordmark has one), with its description. The wordmark and the slogan are centered; the prompt line stays on the left like a real prompt. Six boxes with the label cut into the top border follow, one per slide and each with the accent of its slide and a small pixel picture (our own simple drawings, covered by the README disclaimer): an hourglass for the hours, the Claude Code mascot or the Codex terminal box (picked by `stats.ModelFamily`, a box with a question mark for other makers) for the model, the contribution graph for the active days, a glass that fills with the water estimate (one glass is 250 mL), a chat bubble for the words, and a sad face, a heart and a capital A for the three counters: hours with AI, favorite model (`stats.ModelTitle`), active days with a mini contribution graph and the streak, estimated water, the three most-used words, and the receipt counters (AI apologies, thank-yous, ALL CAPS). Both layouts end with an install hint: the repo URL `github.com/Zikabyte/slopdown` (one constant, `repoURL`) typed after a prompt with a block cursor. The tall card adds a grey comment line above it (`# want your own recap? install slopdown at`) and says "demo data" on the same line when the numbers are samples. Only counts, model names and the top three words appear, never prompt text. Two layouts cover the three sizes: tall (Instagram Story 1080x1920, everything in one column, the window kept clear of the story's top and bottom bars as far as possible) and wide (LinkedIn 1200x627 and X 1600x900, gauge column on the left and boxes on the right) drawn on a 1200x627 canvas and scaled. All text is JetBrains Mono (regular, bold and extra bold), embedded in the binary, so the card looks the same on every machine and needs no font installed. All light text is flat white (`#FFFFFF`), with no tint; captions are flat grey. Text that is too long shrinks and then ends in an ellipsis. Files are named `slopdown-<year>-<instagram|linkedin|x>.png` and overwrite an earlier card with the same name; `--format instagram` keeps its name for the story size. Tests check sizes, the gauge fill against the score, odd data, and a coarse hash of the demo cards (16x16 block averages, low bits dropped) so that anti-aliasing differences between machines do not break it; regenerate with `go test ./internal/card -update`.
 
 ### 4.2 Slop Index
 
@@ -238,6 +240,7 @@ slopdown/
     ├── stats/               # Events -> Stats (counters only)
     ├── water/               # constants, estimate, unit conversion
     ├── ui/                  # Bubble Tea model, Lip Gloss styles, slides
+    ├── blockfont/           # block letters and digits shared by ui and card
     └── card/                # PNG rendering
 ```
 
@@ -256,7 +259,7 @@ Rules:
 - CLI: `github.com/spf13/cobra`.
 - TUI: Bubble Tea **v2** (`charm.land/bubbletea/v2`) and Lip Gloss **v2** (`charm.land/lipgloss/v2`). Many tutorials online use v1; follow the v2 docs and upgrade guide.
 - zstd: `github.com/klauspost/compress/zstd`.
-- PNG: `fogleman/gg` with embedded Go fonts (`golang.org/x/image/font/gofont`), decided by the owner on 2026-12-13. Added in the share-card milestone.
+- PNG: `fogleman/gg` with JetBrains Mono embedded through `go:embed` (SIL Open Font License, the license text sits next to the fonts in `internal/card/fonts/`), decided by the owner on 2026-12-13. The font comes inside the binary, so installing slopdown needs nothing else. Added in milestone 5.
 - Release: GoReleaser (Windows/macOS/Linux binaries, Homebrew tap, `go install`).
 - Demo GIF: VHS (Charm).
 
@@ -300,5 +303,5 @@ Rules:
 
 - [ ] Final name (`slopdown`) and availability check.
 - [ ] Verify against real logs that everything the new slides need exists (tool-call file extensions for top language, timestamps for sessions). Drop any slide whose data is missing.
-- [ ] PNG library.
+- [x] PNG library: `fogleman/gg` with embedded JetBrains Mono (owner, 2026-12-13).
 - [ ] Do we want a plugin interface for community-contributed parsers? (Good for contributors, adds scope.)
