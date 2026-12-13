@@ -60,11 +60,11 @@ const (
 )
 
 var bootLog = []string{
-	"slopdown // boot sequence",
-	"[ OK ] local logs only, read-only",
-	"[ OK ] network: none",
-	"[ OK ] reading agent folders",
-	"[ OK ] warming up the roast engine",
+	"slopdown",
+	"[ OK ] opening the logs",
+	"[ OK ] counting your prompts",
+	`[ OK ] counting your "please"s`,
+	"[ OK ] preparing the verdict",
 }
 
 var rainTrail = gradient(6, hex("#00FF41"), hex("#06400F"))

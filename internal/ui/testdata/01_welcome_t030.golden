@@ -7,9 +7,9 @@ B        @     :   A#                       4    +          E@    2         4  E
 7        0      F D3                  *     5    7           +              C  2
 %        @      F F0                  %     @    8           %                 $
          $      8 0#                                         =                 +
-         >      # %A   slopdown // boot sequence             3         9       #
-         0      % :0   [ OK ] local logs only, read-only     0         @       0
-         +      7 5    [ OK ]                                D         A        
+         >      # %A     slopdown                            3         9       #
+         0      % :0     [ OK ] opening the logs             0         @       0
+         +      7 5      [ OK ] co                           D         A        
          <      7                                            F         A        
                 9                                            @         B  3     
                 3                                            D   <     6  E     
