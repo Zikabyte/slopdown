@@ -29,8 +29,9 @@ const (
 	oYearEnd    = 0.85 // the last digit has settled
 	oKeysStart  = 0.85 // first share line appears
 	oKeysStep   = 0.04 // gap between share lines
-	outroFixed  = 3 + 1 + digitH + 3 + 1
-	outroGaps   = 3
+	outroFixed  = 3 + 1 + digitH + shareBoxH + 1
+	outroGaps   = 4
+	shareBoxH   = 3 + 2 // the three lines plus the frame
 	outroTagRaw = "STAY TUNED FOR SLOPDOWN"
 )
 
@@ -68,8 +69,9 @@ func (outroSlide) Body(f Frame) string {
 		}
 		return 0
 	}
-	// gap(0) under the log, gap(1) before the share lines, gap(2) before the
-	// status line.
+	// gap(0) between the tagline and the year, which matters most, then
+	// under the log, between the year and the box, and before the status
+	// line. On a short terminal the later gaps go first.
 	y := max(0, (f.H-outroFixed-budget)/2)
 
 	if t < oRainFade {
@@ -80,18 +82,18 @@ func (outroSlide) Body(f Frame) string {
 		c.rain(t, density, welcomeHead, rainTrail)
 	}
 	drawOutroLog(c, p, t, y)
-	y += len(outroLog) + gap(0)
+	y += len(outroLog) + gap(1)
 
 	drawTagline(c, p, t, y)
-	y++
+	y += 1 + gap(0)
 
 	if t >= oYearStart {
 		drawNextYear(c, f, y)
 	}
-	y += digitH + gap(1)
+	y += digitH + gap(2)
 
 	drawShareLines(c, p, f, y)
-	y += len(ShareFormats) + gap(2)
+	y += shareBoxH + gap(3)
 
 	status := f.Data.Status
 	switch {
@@ -173,25 +175,42 @@ func drawNextYear(c *canvas, f Frame, y int) {
 	}
 }
 
-// drawShareLines draws the three share options as terminal prompt lines:
-// the key, the platform and the image size, lined up in columns. They appear
-// one after the other.
+// drawShareLines draws the three share options as terminal prompt lines in a
+// frame: the key, the platform and the image size, lined up in columns. The
+// frame appears first, then the lines one after the other.
 func drawShareLines(c *canvas, p Palette, f Frame, y int) {
+	if f.T < oKeysStart {
+		return
+	}
+	const title, pad = "Share your year", 2
 	nameW, sizeW := 0, 0
 	for _, sf := range ShareFormats {
 		nameW = max(nameW, len([]rune(sf.Name)))
 		sizeW = max(sizeW, len([]rune(sf.size())))
 	}
-	total := 2 + 3 + 1 + nameW + 2 + sizeW
-	x := (f.W - total) / 2
+	inner := 2 + 3 + 1 + nameW + 2 + sizeW
+	boxW := max(inner+2*pad, len([]rune(title))+3) + 2
+	bx := (f.W - boxW) / 2
+
+	c.text(bx, y, "╭─ ", p.Dim, false)
+	c.text(bx+3, y, title, p.FG, true)
+	c.text(bx+3+len([]rune(title)), y, " "+strings.Repeat("─", boxW-len([]rune(title))-5)+"╮", p.Dim, false)
+	for r := 1; r <= len(ShareFormats); r++ {
+		c.set(bx, y+r, '│', p.Dim, false)
+		c.set(bx+boxW-1, y+r, '│', p.Dim, false)
+	}
+	c.text(bx, y+len(ShareFormats)+1, "╰"+strings.Repeat("─", boxW-2)+"╯", p.Dim, false)
+
+	x := bx + 1 + (boxW-2-inner)/2
 	for i, sf := range ShareFormats {
 		if f.T < oKeysStart+oKeysStep*float64(i) {
 			continue
 		}
-		c.text(x, y+i, ">", p.Dim, false)
-		c.text(x+2, y+i, "["+sf.Key+"]", p.Accent, true)
-		c.text(x+6, y+i, sf.Name, p.FG, true)
-		c.text(x+6+nameW+2, y+i, sf.size(), p.Dim, false)
+		row := y + 1 + i
+		c.text(x, row, ">", p.Dim, false)
+		c.text(x+2, row, "["+sf.Key+"]", p.Accent, true)
+		c.text(x+6, row, sf.Name, p.FG, true)
+		c.text(x+6+nameW+2, row, sf.size(), p.Dim, false)
 	}
 }
 
