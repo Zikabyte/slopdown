@@ -1,4 +1,7 @@
-package ui
+// Package logos holds the language logos and colors: small pixel pictures
+// drawn by us (simplified, not official artwork), shared by the slideshow
+// and the share card.
+package logos
 
 import (
 	"image/color"
@@ -9,36 +12,36 @@ import (
 // Language logos are 14x14 pixel pictures. Two pixels stack in one terminal
 // cell with half-block characters, so a logo takes 14 columns and 7 rows.
 // They are our own simplified drawings, not official artwork.
-const logoPx = 14
+const Size = 14
 
-type logo struct {
-	px  [logoPx][logoPx]byte // color keys; 0 is empty
-	pal map[byte]color.Color
+type Logo struct {
+	Px  [Size][Size]byte // color keys; 0 is empty
+	Pal map[byte]color.Color
 }
 
-func newLogo() *logo { return &logo{pal: map[byte]color.Color{}} }
+func newLogo() *Logo { return &Logo{Pal: map[byte]color.Color{}} }
 
-func (l *logo) set(x, y int, key byte) {
-	if x >= 0 && y >= 0 && x < logoPx && y < logoPx {
-		l.px[y][x] = key
+func (l *Logo) set(x, y int, key byte) {
+	if x >= 0 && y >= 0 && x < Size && y < Size {
+		l.Px[y][x] = key
 	}
 }
 
 // shape lights every pixel whose center satisfies in. Coordinates are in
 // pixels with the logo's center at (7, 7).
-func (l *logo) shape(key byte, c color.Color, in func(x, y float64) bool) {
-	l.pal[key] = c
-	for y := 0; y < logoPx; y++ {
-		for x := 0; x < logoPx; x++ {
+func (l *Logo) shape(key byte, c color.Color, in func(x, y float64) bool) {
+	l.Pal[key] = c
+	for y := 0; y < Size; y++ {
+		for x := 0; x < Size; x++ {
 			if in(float64(x)+0.5, float64(y)+0.5) {
-				l.px[y][x] = key
+				l.Px[y][x] = key
 			}
 		}
 	}
 }
 
 // rows copies a hand-drawn picture: each string is one row, '.' is empty.
-func (l *logo) rows(art []string) {
+func (l *Logo) rows(art []string) {
 	for y, row := range art {
 		for x := 0; x < len(row); x++ {
 			if row[x] != '.' {
@@ -49,9 +52,9 @@ func (l *logo) rows(art []string) {
 }
 
 // text draws s in the pixel font from (x0, y0).
-func (l *logo) text(key byte, s string, x0, y0 int) {
+func (l *Logo) text(key byte, s string, x0, y0 int) {
 	for i, ch := range s {
-		glyph, ok := pixFont[ch]
+		glyph, ok := PixFont[ch]
 		if !ok {
 			continue
 		}
@@ -66,16 +69,23 @@ func (l *logo) text(key byte, s string, x0, y0 int) {
 }
 
 // centeredText draws s in the middle of the logo.
-func (l *logo) centeredText(key byte, s string) {
+func (l *Logo) centeredText(key byte, s string) {
 	n := len([]rune(s))
-	l.text(key, s, (logoPx-(n*6-1))/2, 3)
+	l.text(key, s, (Size-(n*6-1))/2, 3)
 }
 
 func rgb(s string) color.Color { return hex(s) }
 
+// HasDrawing reports whether a language has a drawing of its own, as opposed
+// to the two-letter tile every other language gets.
+func HasDrawing(lang string) bool {
+	_, ok := logoBuilders[lang]
+	return ok
+}
+
 // --- shapes ---------------------------------------------------------------
 
-func square(l *logo, key byte, c color.Color) {
+func square(l *Logo, key byte, c color.Color) {
 	l.shape(key, c, func(x, y float64) bool {
 		// Cut the four corners so it reads as a rounded tile.
 		cx, cy := math.Abs(x-7), math.Abs(y-7)
@@ -83,14 +93,14 @@ func square(l *logo, key byte, c color.Color) {
 	})
 }
 
-func hexagon(l *logo, key byte, c color.Color) {
+func hexagon(l *Logo, key byte, c color.Color) {
 	l.shape(key, c, func(x, y float64) bool {
 		dx, dy := math.Abs(x-7), math.Abs(y-7)
 		return dx <= 6.1 && dy <= 7.1-dx/1.732
 	})
 }
 
-func shield(l *logo, left, right color.Color) {
+func shield(l *Logo, left, right color.Color) {
 	inShield := func(x, y float64) float64 { // half width at row y, or -1 outside
 		switch {
 		case y < 9.5:
@@ -114,33 +124,33 @@ func inTri(px, py, ax, ay, bx, by, cx, cy float64) bool {
 
 // --- logos by language ----------------------------------------------------
 
-func tile(bg, fg color.Color, text string) *logo {
+func tile(bg, fg color.Color, text string) *Logo {
 	l := newLogo()
 	square(l, 'a', bg)
-	l.pal['t'] = fg
+	l.Pal['t'] = fg
 	l.centeredText('t', text)
 	return l
 }
 
-func hexLogo(c color.Color, text string) *logo {
+func hexLogo(c color.Color, text string) *Logo {
 	l := newLogo()
 	hexagon(l, 'a', c)
-	l.pal['t'] = rgb("#FFFFFF")
+	l.Pal['t'] = rgb("#FFFFFF")
 	l.centeredText('t', text)
 	return l
 }
 
-func shieldLogo(left, right color.Color, digit string) *logo {
+func shieldLogo(left, right color.Color, digit string) *Logo {
 	l := newLogo()
 	shield(l, left, right)
-	l.pal['t'] = rgb("#FFFFFF")
+	l.Pal['t'] = rgb("#FFFFFF")
 	l.text('t', digit, 4, 2)
 	return l
 }
 
-func goLogo() *logo {
+func goLogo() *Logo {
 	l := newLogo()
-	l.pal['a'] = rgb("#00ADD8")
+	l.Pal['a'] = rgb("#00ADD8")
 	for _, y := range []int{4, 6, 8} {
 		l.set(0, y, 'a')
 		l.set(1, y, 'a')
@@ -149,9 +159,9 @@ func goLogo() *logo {
 	return l
 }
 
-func pythonLogo() *logo {
+func pythonLogo() *Logo {
 	l := newLogo()
-	l.pal = map[byte]color.Color{'b': rgb("#3776AB"), 'y': rgb("#FFD43B"), 'w': rgb("#FFFFFF")}
+	l.Pal = map[byte]color.Color{'b': rgb("#3776AB"), 'y': rgb("#FFD43B"), 'w': rgb("#FFFFFF")}
 	for y := 0; y <= 8; y++ {
 		for x := 0; x <= 8; x++ {
 			if !((x == 0 || x == 8) && (y == 0 || y == 8)) {
@@ -179,7 +189,7 @@ func pythonLogo() *logo {
 	return l
 }
 
-func rustLogo() *logo {
+func rustLogo() *Logo {
 	l := newLogo()
 	// A solid gear with the R cut out of it, which reads better at this size
 	// than a thin ring with a letter inside.
@@ -196,7 +206,7 @@ func rustLogo() *logo {
 		}
 		return false
 	})
-	for y, row := range pixFont['R'] {
+	for y, row := range PixFont['R'] {
 		for x := 0; x < len(row); x++ {
 			if row[x] == '#' {
 				l.set(4+x, 3+y, 0)
@@ -206,9 +216,9 @@ func rustLogo() *logo {
 	return l
 }
 
-func dartLogo() *logo {
+func dartLogo() *Logo {
 	l := newLogo()
-	l.pal = map[byte]color.Color{'l': rgb("#40C4FF"), 'd': rgb("#0175C2")}
+	l.Pal = map[byte]color.Color{'l': rgb("#40C4FF"), 'd': rgb("#0175C2")}
 	l.rows([]string{
 		".......ll.....",
 		"......llll....",
@@ -228,9 +238,9 @@ func dartLogo() *logo {
 	return l
 }
 
-func javaLogo() *logo {
+func javaLogo() *Logo {
 	l := newLogo()
-	l.pal = map[byte]color.Color{'o': rgb("#E76F00"), 'b': rgb("#5382A1")}
+	l.Pal = map[byte]color.Color{'o': rgb("#E76F00"), 'b': rgb("#5382A1")}
 	l.rows([]string{
 		"....o...o.....",
 		".....o...o....",
@@ -250,7 +260,7 @@ func javaLogo() *logo {
 	return l
 }
 
-func kotlinLogo() *logo {
+func kotlinLogo() *Logo {
 	l := newLogo()
 	l.shape('p', rgb("#7F52FF"), func(x, y float64) bool { return x+y < 12 })
 	l.shape('m', rgb("#C711E1"), func(x, y float64) bool { return x+y >= 12 && x+y < 15 })
@@ -258,7 +268,7 @@ func kotlinLogo() *logo {
 	return l
 }
 
-func rubyLogo() *logo {
+func rubyLogo() *Logo {
 	l := newLogo()
 	gem := func(x, y float64) bool {
 		switch {
@@ -275,16 +285,16 @@ func rubyLogo() *logo {
 	return l
 }
 
-func vueLogo() *logo {
+func vueLogo() *Logo {
 	l := newLogo()
 	l.shape('g', rgb("#41B883"), func(x, y float64) bool { return inTri(x, y, 0.2, 0.5, 13.8, 0.5, 7, 13.5) })
 	l.shape('d', rgb("#35495E"), func(x, y float64) bool { return inTri(x, y, 3.4, 0.5, 10.6, 0.5, 7, 7) })
 	return l
 }
 
-func sqlLogo() *logo {
+func sqlLogo() *Logo {
 	l := newLogo()
-	l.pal = map[byte]color.Color{'o': rgb("#F29111"), 'd': rgb("#B5600A")}
+	l.Pal = map[byte]color.Color{'o': rgb("#F29111"), 'd': rgb("#B5600A")}
 	l.rows([]string{
 		"...oooooooo...",
 		".oooooooooooo.",
@@ -313,11 +323,11 @@ var badgeCodes = map[string]string{
 }
 
 // logoBuilders are the languages with a drawing of their own.
-var logoBuilders = map[string]func() *logo{
+var logoBuilders = map[string]func() *Logo{
 	"Go":         goLogo,
 	"Python":     pythonLogo,
-	"JavaScript": func() *logo { return tile(rgb("#F7DF1E"), rgb("#111111"), "JS") },
-	"TypeScript": func() *logo { return tile(rgb("#3178C6"), rgb("#FFFFFF"), "TS") },
+	"JavaScript": func() *Logo { return tile(rgb("#F7DF1E"), rgb("#111111"), "JS") },
+	"TypeScript": func() *Logo { return tile(rgb("#3178C6"), rgb("#FFFFFF"), "TS") },
 	"Rust":       rustLogo,
 	"Dart":       dartLogo,
 	"Java":       javaLogo,
@@ -325,19 +335,19 @@ var logoBuilders = map[string]func() *logo{
 	"Ruby":       rubyLogo,
 	"Vue":        vueLogo,
 	"SQL":        sqlLogo,
-	"HTML":       func() *logo { return shieldLogo(rgb("#E34F26"), rgb("#EF652A"), "5") },
-	"CSS":        func() *logo { return shieldLogo(rgb("#1572B6"), rgb("#33A9DC"), "3") },
-	"C":          func() *logo { return hexLogo(rgb("#5C8DBC"), "C") },
-	"C++":        func() *logo { return hexLogo(rgb("#3A86D0"), "C+") },
-	"C#":         func() *logo { return hexLogo(rgb("#9B4F96"), "C#") },
-	"Shell":      func() *logo { return tile(rgb("#4EAA25"), rgb("#0B0B0B"), ">_") },
-	"PowerShell": func() *logo { return tile(rgb("#2671BE"), rgb("#FFFFFF"), ">_") },
+	"HTML":       func() *Logo { return shieldLogo(rgb("#E34F26"), rgb("#EF652A"), "5") },
+	"CSS":        func() *Logo { return shieldLogo(rgb("#1572B6"), rgb("#33A9DC"), "3") },
+	"C":          func() *Logo { return hexLogo(rgb("#5C8DBC"), "C") },
+	"C++":        func() *Logo { return hexLogo(rgb("#3A86D0"), "C+") },
+	"C#":         func() *Logo { return hexLogo(rgb("#9B4F96"), "C#") },
+	"Shell":      func() *Logo { return tile(rgb("#4EAA25"), rgb("#0B0B0B"), ">_") },
+	"PowerShell": func() *Logo { return tile(rgb("#2671BE"), rgb("#FFFFFF"), ">_") },
 }
 
-// logoFor returns the drawing for a language. Languages without one get a
+// For returns the drawing for a language. Languages without one get a
 // tile in the language color with a two-letter code, so every language
 // still has a picture.
-func logoFor(lang string) *logo {
+func For(lang string) *Logo {
 	if build, ok := logoBuilders[lang]; ok {
 		return build()
 	}
@@ -345,7 +355,7 @@ func logoFor(lang string) *logo {
 	if !ok {
 		code = badgeCode(lang)
 	}
-	c := langColor(lang)
+	c := Color(lang)
 	return tile(c, readableOn(c), code)
 }
 
@@ -374,15 +384,4 @@ func readableOn(c color.Color) color.Color {
 		return rgb("#111111")
 	}
 	return rgb("#FFFFFF")
-}
-
-// draw puts the logo on the canvas at (x, y). Only the first rows pixel rows
-// are shown, which lets a slide reveal the logo from the top down.
-func (l *logo) draw(c *canvas, x, y, rows int) {
-	blitPixels(c, x, y, logoPx, logoPx, rows, nil, func(px, py int) color.Color {
-		if key := l.px[py][px]; key != 0 {
-			return l.pal[key]
-		}
-		return nil
-	})
 }

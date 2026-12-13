@@ -5,6 +5,8 @@ import (
 	"image/color"
 	"strings"
 	"time"
+
+	"github.com/zikabyte/slopdown/internal/logos"
 )
 
 // Slide 4: the top programming language. The whole slide takes its colors
@@ -49,7 +51,7 @@ func (s languageSlide) Body(f Frame) string {
 
 	ly := y0 + 3
 	rows := int(clamp01(f.T/0.5)*logoPx + 0.5)
-	logoFor(r.TopLanguage).draw(c, x0, ly, rows)
+	drawLogo(logos.For(r.TopLanguage), c, x0, ly, rows)
 
 	tx := x0 + logoPx + 5
 	name := r.TopLanguage

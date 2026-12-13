@@ -1,6 +1,10 @@
 package ui
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/zikabyte/slopdown/internal/logos"
+)
 
 // LogoSheet draws every given language's logo in a grid, for the debug build's
 // logo audit. A name ending in "*" has no drawing of its own and shows the
@@ -13,9 +17,9 @@ func LogoSheet(langs []string, w int) string {
 	c := newCanvas(cols*cellW, max(1, rows)*cellH)
 	for i, lang := range langs {
 		x, y := (i%cols)*cellW+3, (i/cols)*cellH
-		logoFor(lang).draw(c, x, y, logoPx)
+		drawLogo(logos.For(lang), c, x, y, logoPx)
 		name := lang
-		if _, ok := logoBuilders[lang]; !ok {
+		if !logos.HasDrawing(lang) {
 			name += "*"
 		}
 		if r := []rune(name); len(r) > cellW-1 {
@@ -29,11 +33,11 @@ func LogoSheet(langs []string, w int) string {
 // LogoKeys dumps a logo as text, one character per pixel: the color key, or a
 // dot for an empty pixel. It shows the exact shape without any colors.
 func LogoKeys(lang string) string {
-	l := logoFor(lang)
+	l := logos.For(lang)
 	var b strings.Builder
 	for y := 0; y < logoPx; y++ {
 		for x := 0; x < logoPx; x++ {
-			if key := l.px[y][x]; key != 0 {
+			if key := l.Px[y][x]; key != 0 {
 				b.WriteByte(key)
 			} else {
 				b.WriteByte('.')

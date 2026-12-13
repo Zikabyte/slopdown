@@ -1,6 +1,9 @@
-package ui
+package logos
 
-import "image/color"
+import (
+	"image/color"
+	"strconv"
+)
 
 // Language colors follow the usual GitHub palette, nudged lighter where the
 // original is too dark to read on a dark slide. Add a line to give a new
@@ -17,9 +20,20 @@ var langColors = map[string]string{
 	"Clojure": "#DB5855", "Shell": "#89E051", "PowerShell": "#5391FE", "SQL": "#E38C00",
 }
 
-func langColor(lang string) color.Color {
+// Color is the color of a language, or the fallback green for an unknown one.
+func Color(lang string) color.Color {
 	if c, ok := langColors[lang]; ok {
 		return hex(c)
 	}
 	return hex("#39D353")
+}
+
+// hex parses "#RRGGBB". The tables in this package are fixed, so a bad value
+// is a typo caught by the tests and falls back to black.
+func hex(s string) color.Color {
+	v, err := strconv.ParseUint(s[1:], 16, 32)
+	if err != nil || len(s) != 7 {
+		return color.NRGBA{A: 255}
+	}
+	return color.NRGBA{R: uint8(v >> 16), G: uint8(v >> 8), B: uint8(v), A: 255}
 }

@@ -1,8 +1,8 @@
-package ui
+package logos
 
-// A 5x7 pixel font for the logo badges: capital letters plus the few symbols
-// language codes need. "#" means a lit pixel.
-var pixFont = map[rune][7]string{
+// PixFont is a 5x7 pixel font for the logo badges: capital letters plus the
+// few symbols language codes need. "#" means a lit pixel.
+var PixFont = map[rune][7]string{
 	'A': {".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"},
 	'B': {"####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."},
 	'C': {".####", "#....", "#....", "#....", "#....", "#....", ".####"},
