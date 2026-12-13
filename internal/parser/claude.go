@@ -12,9 +12,9 @@ import (
 
 const agentClaude = "claude"
 
-// claudeInjectedPrefixes mark "user" lines that Claude Code wrote itself
-// (slash commands, hook output, task notices). They are not things the user
-// typed, so they are not prompts.
+// claudeInjectedPrefixes mark "user" lines that Claude Code wrote itself and
+// that are still left after stripContext (for example a tag that was never
+// closed). They are not things the user typed, so they are not prompts.
 var claudeInjectedPrefixes = []string{
 	"<command-name>",
 	"<command-message>",
@@ -142,13 +142,13 @@ func claudePrompt(rec claudeLine) (Event, bool) {
 	if !ok || hasToolResult {
 		return Event{}, false
 	}
-	trimmed := strings.TrimSpace(text)
-	for _, p := range claudeInjectedPrefixes {
-		if strings.HasPrefix(trimmed, p) {
-			return Event{}, false
-		}
+	// IDE extensions put context blocks next to the typed text, so clean it
+	// first and judge what is left.
+	text = stripContext(text)
+	if hasAnyPrefix(text, claudeInjectedPrefixes) {
+		return Event{}, false
 	}
-	if trimmed == "" && !hasImage {
+	if text == "" && !hasImage {
 		return Event{}, false
 	}
 	return Event{

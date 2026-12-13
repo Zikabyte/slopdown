@@ -11,7 +11,8 @@ import (
 
 const agentCodex = "codex"
 
-// codexInjectedPrefixes mark "user" messages that Codex wrote itself.
+// codexInjectedPrefixes mark "user" messages that Codex wrote itself and that
+// are still left after stripContext.
 var codexInjectedPrefixes = []string{
 	"<environment_context>",
 	"<send_user_message_question_reply>",
@@ -19,6 +20,7 @@ var codexInjectedPrefixes = []string{
 	"<user_instructions>",
 	"<INSTRUCTIONS>",
 	"# AGENTS.md instructions",
+	"[Request interrupted by user",
 }
 
 type codexLine struct {
@@ -147,13 +149,11 @@ func codexMessage(rec codexLine, sessionID, model string, seen map[string]struct
 		}, true
 	}
 
-	trimmed := strings.TrimSpace(text)
-	for _, p := range codexInjectedPrefixes {
-		if strings.HasPrefix(trimmed, p) {
-			return Event{}, false
-		}
+	text = stripContext(text)
+	if hasAnyPrefix(text, codexInjectedPrefixes) {
+		return Event{}, false
 	}
-	if trimmed == "" && !hasImage {
+	if text == "" && !hasImage {
 		return Event{}, false
 	}
 	return Event{
