@@ -14,8 +14,10 @@ type Frame struct {
 type Slide interface {
 	// Name is a short identifier for tests and screenshots.
 	Name() string
-	// Palette is the slide's own colors. The footer uses them too.
-	Palette() Palette
+	// Palette is the slide's own colors. The footer uses them too. It may
+	// depend on the data, as the language slide takes its colors from the
+	// language.
+	Palette(d Data) Palette
 	// Duration is how long the entrance animation runs. Zero means the slide
 	// is static.
 	Duration() time.Duration
@@ -31,6 +33,7 @@ func Deck() []Slide {
 		hoursSlide{},
 		heatmapSlide{},
 		podiumSlide{},
+		languageSlide{},
 	}
 }
 

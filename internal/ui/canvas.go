@@ -9,6 +9,7 @@ import (
 type cell struct {
 	ch   rune
 	fg   color.Color
+	bg   color.Color // nil means the slide background
 	bold bool
 }
 
@@ -29,6 +30,15 @@ func (c *canvas) set(x, y int, ch rune, fg color.Color, bold bool) {
 		return
 	}
 	c.cells[y*c.w+x] = cell{ch: ch, fg: fg, bold: bold}
+}
+
+// setBG is set with a background color, for half-block pixels that need two
+// colors in one cell.
+func (c *canvas) setBG(x, y int, ch rune, fg, bg color.Color) {
+	if x < 0 || y < 0 || x >= c.w || y >= c.h {
+		return
+	}
+	c.cells[y*c.w+x] = cell{ch: ch, fg: fg, bg: bg}
 }
 
 // text draws s from (x, y). Spaces overwrite what was there.
@@ -81,13 +91,16 @@ func (c *canvas) render(p Palette) string {
 				run := []rune{first.ch}
 				for end < c.w {
 					n := c.cells[y*c.w+end]
-					if isBlank(n) || n.bold != first.bold || !sameColor(n.fg, first.fg) {
+					if isBlank(n) || n.bold != first.bold || !sameColor(n.fg, first.fg) || !sameColor(n.bg, first.bg) {
 						break
 					}
 					run = append(run, n.ch)
 					end++
 				}
 				style := p.In(first.fg)
+				if first.bg != nil {
+					style = style.Background(first.bg)
+				}
 				if first.bold {
 					style = style.Bold(true)
 				}

@@ -16,7 +16,7 @@ type fakeSlide struct {
 
 func (f fakeSlide) Name() string            { return f.name }
 func (f fakeSlide) Duration() time.Duration { return f.dur }
-func (f fakeSlide) Palette() Palette {
+func (f fakeSlide) Palette(Data) Palette {
 	return Palette{BG: hex("#000000"), FG: hex("#ffffff"), Dim: hex("#888888"), Accent: hex("#ff0000")}
 }
 func (f fakeSlide) Body(fr Frame) string { return f.name }

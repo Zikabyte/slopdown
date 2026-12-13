@@ -27,7 +27,7 @@ var (
 )
 
 func (heatmapSlide) Name() string            { return "heatmap" }
-func (heatmapSlide) Palette() Palette        { return heatPalette }
+func (heatmapSlide) Palette(Data) Palette    { return heatPalette }
 func (heatmapSlide) Duration() time.Duration { return 2200 * time.Millisecond }
 
 const (

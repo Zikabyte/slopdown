@@ -24,7 +24,7 @@ var (
 )
 
 func (podiumSlide) Name() string            { return "podium" }
-func (podiumSlide) Palette() Palette        { return podiumPalette }
+func (podiumSlide) Palette(Data) Palette    { return podiumPalette }
 func (podiumSlide) Duration() time.Duration { return 2200 * time.Millisecond }
 
 const (

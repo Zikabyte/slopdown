@@ -33,7 +33,7 @@ var (
 )
 
 func (welcomeSlide) Name() string            { return "welcome" }
-func (welcomeSlide) Palette() Palette        { return welcomePalette }
+func (welcomeSlide) Palette(Data) Palette    { return welcomePalette }
 func (welcomeSlide) Duration() time.Duration { return 3200 * time.Millisecond }
 
 // Phases of the entrance, as shares of the animation.

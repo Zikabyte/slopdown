@@ -26,7 +26,7 @@ var (
 )
 
 func (hoursSlide) Name() string            { return "hours" }
-func (hoursSlide) Palette() Palette        { return hoursPalette }
+func (hoursSlide) Palette(Data) Palette    { return hoursPalette }
 func (hoursSlide) Duration() time.Duration { return 1800 * time.Millisecond }
 
 func (hoursSlide) Body(f Frame) string {

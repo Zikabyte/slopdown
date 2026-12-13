@@ -25,7 +25,7 @@ func RenderFrame(slides []Slide, d Data, index, w, h int, t float64) string {
 		return strings.TrimRight(strings.Repeat(strings.Repeat(" ", w)+"\n", h), "\n")
 	}
 	s := slides[index]
-	p := s.Palette()
+	p := s.Palette(d)
 
 	body := s.Body(Frame{W: w, H: h - 1, T: clamp01(t), Data: d})
 	return lipgloss.JoinVertical(lipgloss.Left,
