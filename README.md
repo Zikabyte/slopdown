@@ -17,16 +17,50 @@ Turn your local AI coding-agent logs into a terminal slideshow and a share card.
 
 ## Install
 
-```sh
-go install github.com/zikabyte/slopdown@latest
+Binaries for every platform are on the [releases page](https://github.com/Zikabyte/slopdown/releases).
+
+### Windows
+
+Download `slopdown_<version>_windows_amd64.zip` (or `arm64`), unzip it, and put `slopdown.exe` in a folder on your
+`PATH`. Or just run it from where you unzipped it:
+
+```powershell
+.\slopdown.exe --demo
 ```
+
+[Windows Terminal](https://aka.ms/terminal) gives the best colors.
+
+### macOS
 
 ```sh
 brew install zikabyte/tap/slopdown
 ```
 
-Or download a binary for Windows, macOS or Linux from the
-[releases page](https://github.com/Zikabyte/slopdown/releases).
+Or download `slopdown_<version>_darwin_arm64.tar.gz` (Apple silicon) or `darwin_amd64` (Intel):
+
+```sh
+tar -xzf slopdown_*_darwin_*.tar.gz
+sudo mv slopdown /usr/local/bin/
+```
+
+If macOS blocks a binary you downloaded in the browser, run `xattr -d com.apple.quarantine slopdown` once.
+
+### Linux
+
+Download `slopdown_<version>_linux_amd64.tar.gz` (or `arm64`):
+
+```sh
+tar -xzf slopdown_*_linux_*.tar.gz
+sudo mv slopdown /usr/local/bin/
+```
+
+### With Go
+
+On any platform, with Go 1.26 or newer:
+
+```sh
+go install github.com/zikabyte/slopdown@latest
+```
 
 ## Use
 
