@@ -177,6 +177,9 @@ func TestRecapModelsAndLanguages(t *testing.T) {
 	if res.FavoriteModel != "model-a" || !near(res.ModelShare, 2.0/3) {
 		t.Errorf("favorite = %q %v, want model-a 2/3", res.FavoriteModel, res.ModelShare)
 	}
+	if len(res.TopModels) != 2 || res.TopModels[0].Name != "model-a" || res.TopModels[1].Name != "model-b" {
+		t.Errorf("TopModels = %v, want model-a then model-b", res.TopModels)
+	}
 	if res.Assistants != 4 {
 		t.Errorf("Assistants = %d, want 4 (a tool call is not a message)", res.Assistants)
 	}

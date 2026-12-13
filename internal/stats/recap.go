@@ -128,6 +128,7 @@ type Result struct {
 	// Slide 3: favorite model.
 	FavoriteModel string
 	ModelShare    float64
+	TopModels     []ModelShare // the three most-used models, for the podium
 	Assistants    int
 
 	// Slide 4: top programming language.
@@ -217,6 +218,7 @@ func (r *Recap) Result() Result {
 	res.TopWords = r.words.Top(topWordsShown)
 
 	res.FavoriteModel, res.ModelShare = FavoriteModel(r.models)
+	res.TopModels = TopModels(r.models, 3)
 	res.TopLanguage, res.LanguageShare = TopLanguage(r.languages)
 	for _, n := range r.languages {
 		res.LanguageEdits += n

@@ -57,6 +57,11 @@ func Result(year int) stats.Result {
 	r.ShortPrompts = r.Prompts * 14 / 100
 
 	r.FavoriteModel, r.ModelShare = "claude-opus-5-5", 0.62
+	r.TopModels = []stats.ModelShare{
+		{Name: "claude-opus-5-5", Share: 0.62},
+		{Name: "claude-sonnet-5-5", Share: 0.27},
+		{Name: "gpt-5.5-codex", Share: 0.11},
+	}
 	r.TopLanguage, r.LanguageShare, r.LanguageEdits = "TypeScript", 0.46, 1300
 	r.TopWords = []stats.WordCount{{Word: "please", Count: 312}, {Word: "refactor", Count: 187}, {Word: "tests", Count: 141}}
 
