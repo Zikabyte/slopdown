@@ -87,3 +87,8 @@ func gradient(n int, a, b color.Color) []color.Color {
 	}
 	return lipgloss.Blend1D(n, a, b)
 }
+
+// gradientN returns n colors spread evenly over the given stops.
+func gradientN(n int, stops ...color.Color) []color.Color {
+	return lipgloss.Blend1D(n, stops...)
+}

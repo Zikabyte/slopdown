@@ -38,6 +38,7 @@ func Deck() []Slide {
 		wordsSlide{},
 		nightSlide{},
 		receiptSlide{},
+		slopSlide{},
 	}
 }
 
