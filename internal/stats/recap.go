@@ -135,6 +135,7 @@ type Result struct {
 	TopLanguage   string
 	LanguageShare float64
 	LanguageEdits int
+	TopLanguages  []LanguageShare // the three most-edited languages, for slide 4
 
 	// Slide 7: late-night sessions. A session is one that has at least one
 	// prompt; it starts at its first event.
@@ -220,6 +221,7 @@ func (r *Recap) Result() Result {
 	res.FavoriteModel, res.ModelShare = FavoriteModel(r.models)
 	res.TopModels = TopModels(r.models, 3)
 	res.TopLanguage, res.LanguageShare = TopLanguage(r.languages)
+	res.TopLanguages = TopLanguages(r.languages, 3)
 	for _, n := range r.languages {
 		res.LanguageEdits += n
 	}

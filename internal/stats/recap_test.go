@@ -187,6 +187,9 @@ func TestRecapModelsAndLanguages(t *testing.T) {
 	if res.TopLanguage != "Dart" || !near(res.LanguageShare, 0.75) || res.LanguageEdits != 4 {
 		t.Errorf("language = %q %v over %d edits, want Dart 0.75 over 4", res.TopLanguage, res.LanguageShare, res.LanguageEdits)
 	}
+	if len(res.TopLanguages) != 2 || res.TopLanguages[0].Name != "Dart" || res.TopLanguages[1].Name != "Python" {
+		t.Errorf("TopLanguages = %v, want Dart then Python", res.TopLanguages)
+	}
 }
 
 func TestRecapResultCanBeCalledTwice(t *testing.T) {

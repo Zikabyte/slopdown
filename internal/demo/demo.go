@@ -63,6 +63,11 @@ func Result(year int) stats.Result {
 		{Name: "gpt-5.5-codex", Share: 0.11},
 	}
 	r.TopLanguage, r.LanguageShare, r.LanguageEdits = "TypeScript", 0.46, 1300
+	r.TopLanguages = []stats.LanguageShare{
+		{Name: "TypeScript", Share: 0.46},
+		{Name: "Go", Share: 0.31},
+		{Name: "Python", Share: 0.14},
+	}
 	r.TopWords = []stats.WordCount{{Word: "please", Count: 312}, {Word: "refactor", Count: 187}, {Word: "tests", Count: 141}}
 
 	r.Sessions = r.ActiveDays * 8 / 5
