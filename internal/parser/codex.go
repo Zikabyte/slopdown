@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 )
 
 const agentCodex = "codex"
 
-// codexInjectedPrefixes mark "user" messages that Codex wrote itself.
+// codexInjectedPrefixes mark "user" messages that Codex wrote itself and that
+// are still left after stripContext.
 var codexInjectedPrefixes = []string{
 	"<environment_context>",
 	"<send_user_message_question_reply>",
@@ -19,6 +21,7 @@ var codexInjectedPrefixes = []string{
 	"<user_instructions>",
 	"<INSTRUCTIONS>",
 	"# AGENTS.md instructions",
+	"[Request interrupted by user",
 }
 
 type codexLine struct {
@@ -42,7 +45,12 @@ type codexItem struct {
 	Role    string          `json:"role"`
 	ID      string          `json:"id"`
 	Content json.RawMessage `json:"content"`
+	Input   json.RawMessage `json:"input"` // custom_tool_call: the tool's input text
 }
+
+// codexPatchHeader matches the file lines of an apply_patch patch. Only Add
+// and Update count as edits; Delete removes a file instead of writing code.
+var codexPatchHeader = regexp.MustCompile(`(?m)^\*\*\* (?:Add|Update) File: (.+?)\s*$`)
 
 type codexBlock struct {
 	Type string `json:"type"`
@@ -121,7 +129,13 @@ func isCodexSubagent(source json.RawMessage) bool {
 
 func codexMessage(rec codexLine, sessionID, model string, seen map[string]struct{}) (Event, bool) {
 	var item codexItem
-	if json.Unmarshal(rec.Payload, &item) != nil || item.Type != "message" {
+	if json.Unmarshal(rec.Payload, &item) != nil {
+		return Event{}, false
+	}
+	if item.Type == "custom_tool_call" {
+		return codexEdit(rec, item, sessionID)
+	}
+	if item.Type != "message" {
 		return Event{}, false
 	}
 	if item.Role != "user" && item.Role != "assistant" {
@@ -147,13 +161,11 @@ func codexMessage(rec codexLine, sessionID, model string, seen map[string]struct
 		}, true
 	}
 
-	trimmed := strings.TrimSpace(text)
-	for _, p := range codexInjectedPrefixes {
-		if strings.HasPrefix(trimmed, p) {
-			return Event{}, false
-		}
+	text = stripContext(text)
+	if hasAnyPrefix(text, codexInjectedPrefixes) {
+		return Event{}, false
 	}
-	if trimmed == "" && !hasImage {
+	if text == "" && !hasImage {
 		return Event{}, false
 	}
 	return Event{
@@ -180,4 +192,31 @@ func codexContent(raw json.RawMessage) (text string, hasImage bool) {
 		}
 	}
 	return strings.Join(parts, "\n"), hasImage
+}
+
+// codexEdit turns a tool call that carries an apply_patch patch into a
+// RoleTool event holding the extensions of the files it writes. Codex runs
+// patches through a generic tool (currently "exec"), so the patch headers are
+// recognised instead of the tool name.
+func codexEdit(rec codexLine, item codexItem, sessionID string) (Event, bool) {
+	var input string
+	if json.Unmarshal(item.Input, &input) != nil || !strings.Contains(input, "*** ") {
+		return Event{}, false
+	}
+	var exts []string
+	for _, m := range codexPatchHeader.FindAllStringSubmatch(input, -1) {
+		if ext := fileExt(m[1]); ext != "" {
+			exts = append(exts, ext)
+		}
+	}
+	if len(exts) == 0 {
+		return Event{}, false
+	}
+	return Event{
+		Agent:     agentCodex,
+		SessionID: sessionID,
+		Time:      parseTime(rec.Timestamp),
+		Role:      RoleTool,
+		EditExts:  exts,
+	}, true
 }

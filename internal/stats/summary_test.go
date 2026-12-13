@@ -91,3 +91,12 @@ func TestSummaryUnknownAgentIsEmptyNotNil(t *testing.T) {
 		t.Errorf("unexpected summary for unknown agent: %+v", a)
 	}
 }
+
+func TestSummaryToolEventsAreNotMessages(t *testing.T) {
+	s := NewSummary(2026, time.UTC)
+	s.Add(parser.Event{Agent: "codex", SessionID: "c1", Role: parser.RoleTool, Time: at(2026, 5, 5, 5, 5), EditExts: []string{".go"}})
+	a := s.Agent("codex")
+	if a.Prompts != 0 || a.Assistants != 0 || a.UnknownModel != 0 || len(a.Models) != 0 {
+		t.Errorf("a tool call changed message counters: %+v", a)
+	}
+}

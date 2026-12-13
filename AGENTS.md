@@ -81,7 +81,7 @@ Visual identity sketches:
 | 3   | Your favorite model           | Podium or trophy, winner name in large letters, share-of-usage bar                |
 | 4   | Your top programming language | File-extension badge in the language's own color, share of edits as a bar         |
 | 5   | Estimated water wasted        | Blue palette, a glass that fills up as the number appears                         |
-| 6   | Your most-used word           | One giant word in huge type, the count stamped next to it                         |
+| 6   | Your most-used words          | The top word in huge type with its count stamped next to it, #2 and #3 smaller    |
 | 7   | Late-night coding sessions    | Dark night sky with moon and stars, a 24-hour strip with the busiest hour glowing |
 | 8   | Other stats                   | Printed like a receipt, four line items and a total                               |
 | 9   | Your Slop Index               | Most dramatic slide: a gauge that fills to the score, then the title is revealed  |
@@ -95,7 +95,7 @@ Slides appear in this order. **The Slop Index is always the last slide (the fina
 | 3   | **Your favorite model this year**    | model name, plus how much of your usage it had                 | model name per assistant message                | yes |
 | 4   | **Your top programming language**    | language name and share of edits                               | file extensions in the agent's edit/write calls | yes |
 | 5   | **Estimated water wasted this year** | one number with a tilde, e.g. `~5 L`                           | prompt count (see 4.3)                          | yes |
-| 6   | **Your most-used word in prompts**   | one word and its count                                         | user text, stopword-filtered (see 10)           | yes |
+| 6   | **Your most-used words in prompts**  | the top 3 words, each with its count                           | user text, stopword-filtered (see 10)           | yes |
 | 7   | **Late-night coding sessions**       | sessions after midnight, busiest hour                          | timestamps                                      | yes |
 | 8   | **Other stats from your year**       | four lines, see 4.5                                            | mixed                                           | yes |
 | 9   | **Your Slop Index** (finale)         | score 0-100 plus a title                                       | composite of the signals above                  | yes |
@@ -116,10 +116,10 @@ Each component is its raw value divided by its "full" value, clamped to the rang
 
 | Component        | What it measures                                                                             | Weight | Counts as 1.0 at **[CALL]** |
 | ---------------- | -------------------------------------------------------------------------------------------- | ------ | --------------------------- |
-| I, Intensity     | average hours spent with AI per active day                                                   | 30     | 6 hours or more             |
-| C, Consistency   | active days divided by days in the selected year (for the current year, days elapsed so far) | 30     | 60% of days or more         |
-| P, Short prompts | share of your prompts shorter than 4 words                                                   | 30     | 40% or more                 |
-| L, Late night    | share of sessions that start between 00:00 and 04:59 local time                              | 10     | 30% or more                 |
+| I, Intensity     | average hours spent with AI per active day                                                   | 30     | 4 hours or more             |
+| C, Consistency   | active days divided by days in the selected year (for the current year, days elapsed so far) | 30     | 35% of days or more         |
+| P, Short prompts | share of your prompts shorter than 4 words                                                   | 30     | 20% or more                 |
+| L, Late night    | share of sessions that start between 00:00 and 04:59 local time                              | 10     | 20% or more                 |
 
 Notes:
 
@@ -127,6 +127,8 @@ Notes:
 - The "full" values are first guesses. Tune them against real logs at milestone 3. Weights and thresholds live in one config struct.
 - The finale shows the score, the title, and two or three of the strongest components in plain words (for example "Late-night sessions: 22%"), so the number is never a mystery. The score is a joke and is never presented as science.
 - The AI's apology count stays on the misc slide and is not part of the score.
+- **[CALL]** Only sessions with at least one prompt count toward the Late night share. A session starts at its first event. The title bands are [from, next from): 0-19, 20-39, 40-59, 60-79, 80-100, because the table above overlaps at the edges.
+- Weights and thresholds live in `stats.SlopConfig` (`DefaultSlopConfig`). The table above holds the tuned values. The first guesses (6 h, 60%, 40%, 30%) were too high: a heavy user scored as a light one (26, "Side-Prompter"), so they were lowered on 2026-12-13.
 
 **Titles.** Neutral on purpose, with no shared theme. Each has a one-line description shown under it. Chosen by the owner.
 
@@ -144,6 +146,7 @@ Notes:
 - Formula: `prompt count x water per prompt`. Default water per prompt: **0.26 mL**, Google's published figure for a median Gemini text prompt. **[CALL]** Chosen because it is the only figure published by a vendor, so it is the most defensible default. Caveats to keep in the README: it covers data-center cooling only, critics say it omits indirect water from electricity, and an earlier academic estimate was about 50 mL per prompt (roughly 200x higher).
 - Agent coding sessions are heavier than a median text prompt, so the number is crude by nature. Make the constant overridable with `--water-per-prompt <mL>` so users can plug in a higher estimate.
 - Convert large values to friendly units (glass, bottle, jerrycan, kiddie pool) as a secondary line. Unit table lives in code, easy to extend.
+- **[CALL]** Unit sizes in `internal/water`: glass 250 mL, bottle 500 mL, jerrycan 20 L, kiddie pool 300 L. `--water-per-prompt` must be above 0.
 - What counts as "a prompt": user messages (low count, simple)
 - **[OPEN]** Re-check the figures before launch; sources may update.
 
@@ -152,7 +155,10 @@ Notes:
 - **Hours spent with AI:** sum of the time between consecutive events inside a session, with each gap **capped at 10 minutes** so a session left open overnight does not inflate the total. Shown as hours, with a friendly comparison underneath (e.g. "about N movies").
 - **Activity heatmap:** one cell per calendar day of the selected year, in the user's local time zone, shaded by number of prompts. Renders as colored blocks with Lip Gloss; seven rows (weekdays) by about 53 columns (weeks). Must still be readable in a narrow terminal (fallback: show by month).
 - **Top programming language:** map the file extension of every file the agent edited or wrote to a language name (`.go` -> Go, `.py` -> Python, ...). Only the language name and percentage are shown. File names and paths are never shown. Extension map lives in one file and is easy to extend. Needs verification against the real log format.
-- **Most-used word in prompts:** single word only. Lowercase, letters only, at least 3 characters, stopwords removed (English and Indonesian lists), no words that look like identifiers or secrets. Computed in memory; only the winning word and its count leave the aggregation step.
+- **Most-used words in prompts:** the top three, each a single word (owner decision, 2026-12-13; it was one word before). Lowercase, letters only, at least 3 characters, stopwords removed (English and Indonesian lists), no words that look like identifiers or secrets. Computed in memory; only the top three words and their counts leave the aggregation step.
+- Top language, decided by the owner: only programming languages count (code plus HTML/CSS). Markdown, TXT, JSON, YAML and SVG are ignored. The parser keeps the lowercase extension only, never the path. Claude Code: `Edit`, `Write`, `MultiEdit`, `NotebookEdit` calls. Codex: the `*** Add File:` and `*** Update File:` headers of the patch passed to the `exec` tool.
+- **[CALL]** Hours: every event of a session counts, tool calls too, and timestamps are sorted per session before gaps are measured. Sessions of two agents running at the same time add up.
+- **[CALL]** Most-used words: a whitespace-separated chunk is dropped as a whole when anything but letters is left after trimming punctuation at its edges (digits, `_`, `/`, `.`, quotes), or when it has mixed capitals (camelCase). Fenced code, inline code and links are removed first. The count is the number of occurrences, so one long pasted prompt can weigh a lot.
 
 ### 4.5 Slide 8: Other stats from your year
 
@@ -162,6 +168,8 @@ One slide, four plain lines, each with a short joke underneath:
 2. **Times you said thank you**: user messages matching a thanks list. include Indonesian ("makasih", "terima kasih") as well as English.
 3. **Times you typed in ALL CAPS**: user messages that are mostly uppercase letters. Definition at least 8 letters and at least 70% uppercase. Code blocks and pasted logs are ignored.
 4. **Your longest streak**: most consecutive calendar days (local time) with at least one session, shown as "N days".
+
+**[CALL]** The streak counts days with at least one prompt (the same as an active day), not any session. ALL CAPS ignores messages of 40 or more lines. A prompt with no words (a pasted screenshot) counts as a short prompt.
 
 All text matchers live in one file (`internal/stats/matchers.go`) as plain lists so they are easy to edit and test.
 
@@ -176,6 +184,7 @@ Output, all counts, dates, names and folder paths, never message text:
 - Slide readiness: for each slide, whether the data it needs was found (timestamps, model names, file-edit calls for the top language, and so on). This answers the open question of whether the real logs contain what the slides need.
 - Time taken to discover and parse.
 - Respects `--agent` and `--year`.
+- `--file <path>` parses one log file (needs `--agent claude` or `codex`). `--show-top-words` also prints the most-used words; without it only their counts are shown.
 
 A "prompt" is a message you typed, not a tool result or a system message.
 
@@ -202,6 +211,8 @@ Notes:
 - Log lines can be very long. Increase the `bufio.Scanner` buffer (or use `bufio.Reader`).
 - Antigravity layout moved between versions, and some installs have empty `brain/` folders. The parser must tolerate missing data. Skip protobuf for now.
 - `slopdown doctor` exists mostly to make these differences visible.
+- Claude Code: an assistant message is split over several lines (one per content block) that share `message.id`. IDE extensions wrap prompts in context blocks (`<ide_opened_file>`, `<system-reminder>`, ...), which the parser strips (`internal/parser/clean.go`). Subagent transcripts have `isSidechain: true` and are dropped.
+- Codex: the model is announced by `turn_context` records, not on messages. Prompts are `response_item` messages with role `user`. Sessions started by another agent have `source.subagent` and are skipped.
 
 ## 6. Architecture
 
@@ -255,7 +266,7 @@ Rules:
 
 1. Read one Claude Code JSONL file and print message count and favorite model.
 2. Walk the whole log folder as a Cobra command. Add `slopdown debug` here (debug build only); it is how we check that the parser sees the real logs.
-3. Add stats: hours spent, heatmap data, top language, most-used word, late-night sessions, estimated water, and the misc stats (apologies, thank-yous, ALL CAPS, longest streak).
+3. Add stats: hours spent, heatmap data, top language, most-used words, late-night sessions, estimated water, and the misc stats (apologies, thank-yous, ALL CAPS, longest streak).
 4. Bubble Tea slideshow with Lip Gloss styles, driven by `--demo` data first. Styling is the point of this milestone: one slide at a time, each with its own look (see 4.1, Visual rule).
 5. PNG share card.
 6. GoReleaser, README, demo GIF, launch.
@@ -265,7 +276,7 @@ Rules:
 - Everything runs locally. **No network calls**, ever, unless the owner explicitly decides otherwise.
 - Never print, store, or render prompt or response text. Only aggregate numbers (and model names) reach the screen or the card.
 - No prompt excerpts in error messages or debug output. `slopdown debug` prints counts, dates, model names and folder paths only.
-- The only text-derived string allowed on screen is the single most-used word (see 4.4). Everything else text-based is a count.
+- The only text-derived strings allowed on screen are the three most-used words (see 4.4). Everything else text-based is a count.
 - Do not modify or delete anything under the agents' log folders. Read-only.
 - Real logs never go in the repo, tests, issues, or screenshots.
 

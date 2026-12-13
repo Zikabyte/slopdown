@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/zikabyte/slopdown/internal/water"
 )
 
 func doctorOutput(t *testing.T, home string, year int, agent string) string {
 	t.Helper()
-	opts, err := buildOptions(year, agent)
+	opts, err := buildOptions(year, agent, water.DefaultMLPerPrompt)
 	if err != nil {
 		t.Fatal(err)
 	}
