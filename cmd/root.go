@@ -9,7 +9,7 @@ import (
 var rootCmd = &cobra.Command{
 	Use:     "slopdown",
 	Short:   "Your year with AI coding agents, as a slideshow",
-	Version: "0.0.1-dev",
+	Version: buildVersion(),
 	// A bad flag value is a typo, not a reason to print the whole help again.
 	SilenceUsage: true,
 	RunE:         runSlides,

@@ -46,6 +46,9 @@ func TestResultIsConsistent(t *testing.T) {
 		if len(r.TopModels) != 3 || r.TopModels[0].Name != r.FavoriteModel || r.TopModels[0].Share != r.ModelShare {
 			t.Errorf("%d: the demo podium does not match the favorite model: %+v", year, r.TopModels)
 		}
+		if len(r.TopLanguages) != 3 || r.TopLanguages[0].Name != r.TopLanguage || r.TopLanguages[0].Share != r.LanguageShare {
+			t.Errorf("%d: the demo languages do not match the top language: %+v", year, r.TopLanguages)
+		}
 		if len(r.TopWords) != 3 || r.FavoriteModel == "" || r.TopLanguage == "" {
 			t.Errorf("%d: the demo is missing words, model or language: %+v", year, r)
 		}

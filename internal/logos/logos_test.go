@@ -1,4 +1,4 @@
-package ui
+package logos
 
 import (
 	"testing"
@@ -10,16 +10,16 @@ import (
 // and whose pixels all have a color.
 func TestEveryLanguageHasALogo(t *testing.T) {
 	for _, lang := range stats.Languages() {
-		l := logoFor(lang)
+		l := For(lang)
 		lit := 0
-		for y := range l.px {
-			for x := range l.px[y] {
-				key := l.px[y][x]
+		for y := range l.Px {
+			for x := range l.Px[y] {
+				key := l.Px[y][x]
 				if key == 0 {
 					continue
 				}
 				lit++
-				if l.pal[key] == nil {
+				if l.Pal[key] == nil {
 					t.Errorf("%s: pixel (%d,%d) uses key %q with no color", lang, x, y, key)
 				}
 			}

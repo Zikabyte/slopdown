@@ -61,30 +61,48 @@ func LanguageOf(ext string) string {
 // LanguageCounts maps a language name to how many file edits it received.
 type LanguageCounts map[string]int
 
+// LanguageShare is one language and its share of all file edits (0 to 1).
+type LanguageShare struct {
+	Name  string
+	Share float64
+}
+
+// TopLanguages returns up to n languages, most edited first, with their
+// shares of all edits. Ties go to the alphabetically first name.
+func TopLanguages(c LanguageCounts, n int) []LanguageShare {
+	total := 0
+	var out []LanguageShare
+	for lang, edits := range c {
+		if edits > 0 {
+			total += edits
+			out = append(out, LanguageShare{Name: lang})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := c[out[i].Name], c[out[j].Name]
+		if a != b {
+			return a > b
+		}
+		return out[i].Name < out[j].Name
+	})
+	if len(out) > n {
+		out = out[:n]
+	}
+	for i := range out {
+		out[i].Share = float64(c[out[i].Name]) / float64(total)
+	}
+	return out
+}
+
 // TopLanguage returns the most-edited language and its share of all edits
 // (0 to 1). Ties go to the alphabetically first name. An empty input returns
 // "" and 0.
 func TopLanguage(c LanguageCounts) (name string, share float64) {
-	names := make([]string, 0, len(c))
-	total := 0
-	for lang, n := range c {
-		if n > 0 {
-			names = append(names, lang)
-			total += n
-		}
-	}
-	if total == 0 {
+	top := TopLanguages(c, 1)
+	if len(top) == 0 {
 		return "", 0
 	}
-	sort.Strings(names)
-	best := 0
-	for _, lang := range names {
-		if c[lang] > best {
-			best = c[lang]
-			name = lang
-		}
-	}
-	return name, float64(best) / float64(total)
+	return top[0].Name, top[0].Share
 }
 
 // Languages lists every language slopdown knows, sorted by name. The debug

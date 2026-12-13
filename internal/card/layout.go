@@ -27,6 +27,9 @@ type layout struct {
 
 	// tiles: four rows, the first and third hold two tiles
 	tx, ty, tw, th, gap float64
+	// share of the last row taken by the language tile; the receipt counters
+	// get the rest
+	langFrac float64
 
 	// footer: the install hint with the repo URL. footX and footBase are the
 	// left edge and the baseline of the URL line, footW its width (for the
@@ -45,7 +48,7 @@ var tallLayout = layout{
 	wx: 40, wy: 90, ww: 1000, wh: 1760, bar: 60,
 	cx: 132, cw: cols * 17, top: 215,
 	gapPrompt: 2, gapWord: 2, gapSlogan: 3.5, gapTitle: 1.5, gapDesc: 1.4,
-	tx: 132, ty: 1210, tw: cols * 17, th: 104, gap: 18,
+	tx: 132, ty: 1210, tw: cols * 17, th: 104, gap: 18, langFrac: 0.36,
 	footX: 132, footW: cols * 17, footBase: 1770, footNote: true,
 }
 
@@ -54,7 +57,7 @@ var wideLayout = layout{
 	wx: 14, wy: 14, ww: 1172, wh: 599, bar: 30,
 	cx: 62, cw: cols * 9.5, top: 83,
 	gapPrompt: 1.2, gapWord: 1.2, gapSlogan: 2, gapTitle: 1, gapDesc: 1,
-	tx: 580, ty: 100, tw: 558, th: 96, gap: 14,
+	tx: 580, ty: 100, tw: 558, th: 96, gap: 14, langFrac: 0.42,
 	footX: 580, footW: 558, footBase: 562,
 }
 
