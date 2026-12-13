@@ -6,7 +6,7 @@
 
 `slopdown` is a fun terminal app that turns your local AI coding-agent logs into a "year with AI" recap: interactive slides in the terminal, plus a shareable PNG card. Tone: parody and self-roast. It is **not** a usage tracker, a cost tool, or a code-quality linter.
 
-Name: `slopdown` (slop + breakdown/countdown). **[OPEN]** Check availability on GitHub and Homebrew before the first public push. Module path (tentative): `github.com/zikabyte/slopdown`.
+Name: `slopdown` (slop + breakdown/countdown). Availability was checked on 2026-12-13: no Homebrew formula or cask is called `slopdown`, and the only other GitHub repository with that name is an unrelated old AngularJS dropdown. **[OPEN]** Check once more right before the first public push. Module path (tentative): `github.com/zikabyte/slopdown`.
 
 ## 2. How agents should work in this repo
 
@@ -150,7 +150,7 @@ Notes:
 ### 4.3 Estimated water wasted
 
 - Shown as **one number with a tilde** (e.g. `~5 L`), labeled "Estimated water wasted this year", with a small note under it: "rough estimate, not science".
-- Formula: `prompt count x water per prompt`. Default water per prompt: **5 mL**. **[CALL]** Changed by the owner on 2026-12-13: the earlier default of 0.26 mL is Google's published figure for a median Gemini chat prompt, which is far too low for a coding-agent prompt (one prompt triggers many model calls). Nobody publishes a figure for agents; people quote roughly 1 to 5 mL for a short exchange and tens of mL for heavy multi-file tasks, so 5 mL is a round, deliberately rough number. Caveats to keep in the README: it is a guess, not a vendor figure; the 0.26 mL figure covers data-center cooling only and critics say it omits indirect water from electricity; an earlier academic estimate was about 50 mL per prompt.
+- Formula: `prompt count x water per prompt`. Default water per prompt: **5 mL**. **[CALL]** Changed by the owner on 2026-12-13: the earlier default of 0.26 mL is Google's published figure for a median Gemini chat prompt, which is far too low for a coding-agent prompt (one prompt triggers many model calls). Nobody publishes a figure for agents; people quote roughly 1 to 5 mL for a short exchange and tens of mL for heavy multi-file tasks, so 5 mL is a round, deliberately rough number. Caveats (the README stays short on purpose, owner decision 2026-12-13, so they live here and in the water slide's own note): it is a guess, not a vendor figure; the 0.26 mL figure covers data-center cooling only and critics say it omits indirect water from electricity; an earlier academic estimate was about 50 mL per prompt.
 - Agent coding sessions are heavier than a median text prompt, so the number is crude by nature. Make the constant overridable with `--water-per-prompt <mL>` so users can plug in their own estimate.
 - Convert large values to friendly units (glass, bottle, jerrycan, kiddie pool) as a secondary line. Unit table lives in code, easy to extend.
 - **[CALL]** Unit sizes in `internal/water`: glass 250 mL, bottle 500 mL, jerrycan 20 L, kiddie pool 300 L. `--water-per-prompt` must be above 0.
@@ -261,7 +261,7 @@ Rules:
 - TUI: Bubble Tea **v2** (`charm.land/bubbletea/v2`) and Lip Gloss **v2** (`charm.land/lipgloss/v2`). Many tutorials online use v1; follow the v2 docs and upgrade guide.
 - zstd: `github.com/klauspost/compress/zstd`.
 - PNG: `fogleman/gg` with JetBrains Mono embedded through `go:embed` (SIL Open Font License, the license text sits next to the fonts in `internal/card/fonts/`), decided by the owner on 2026-12-13. The font comes inside the binary, so installing slopdown needs nothing else. Added in milestone 5.
-- Release: GoReleaser (Windows/macOS/Linux binaries, Homebrew tap, `go install`).
+- Release: GoReleaser (Windows/macOS/Linux binaries for amd64 and arm64, Homebrew tap, `go install`). `.goreleaser.yaml` has no build tags, so the `debug` command is never in a release. `.github/workflows/release.yml` runs it when a `v*` tag is pushed. The Homebrew formula goes to `Zikabyte/homebrew-tap` only when the `HOMEBREW_TAP_TOKEN` secret exists, so a release works before the tap does. The version comes from `-ldflags` (`cmd.version`), or from the module version for `go install`, or is `dev`. Check locally with `goreleaser check` and `goreleaser release --snapshot --clean --skip=publish`.
 - Demo GIF: VHS (Charm).
 
 ## 8. Conventions and commands
@@ -295,9 +295,10 @@ Rules:
 ## 11. Launch notes
 
 - Keep the GitHub repo **private** until the README and GIF are ready; launch in one go (star velocity matters more than a slow trickle).
-- License: MIT.
+- License: MIT, in `LICENSE`, copyright holder "Zikabyte" **[CALL]** (the public handle, not a legal name; change it if you want a different holder).
 - README must say plainly: parody, estimates are rough, not affiliated with any AI vendor or music service.
 - Do not put AI vendor names in the project or command name.
+- `README.md` is the front page and stays short and confident (owner decision, 2026-12-13): badges, the demo GIF (`docs/demo.gif`, recorded with `vhs docs/demo.tape`, which needs `slopdown` on the PATH plus VHS, ttyd and ffmpeg), install, four commands, the demo share card (`docs/card.png`, from `slopdown export --demo`), two lines on privacy, and one short disclaimer (parody, rough numbers, no vendor affiliation, own pixel drawings). It does not explain the slides or the Slop Index formula; that is the surprise.
 - Launch plan: a Show HN and Reddit post on the same day, v0.1 release, submit to awesome lists.
 
 ## 12. Open questions for the owner
