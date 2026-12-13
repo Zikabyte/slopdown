@@ -1,6 +1,6 @@
 <div align="center">
 
-# slopdown
+<img src="docs/logo.svg" alt="slopdown" width="420">
 
 **Your vibe coding year, unwrapped.**
 

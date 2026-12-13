@@ -298,7 +298,7 @@ Rules:
 - License: MIT, in `LICENSE`, copyright holder "Zikabyte" **[CALL]** (the public handle, not a legal name; change it if you want a different holder).
 - README must say plainly: parody, estimates are rough, not affiliated with any AI vendor or music service.
 - Do not put AI vendor names in the project or command name.
-- `README.md` is the front page and stays short and confident (owner decision, 2026-12-13): badges, the demo GIF (`docs/demo.gif`, recorded with `vhs docs/demo.tape`, which needs `slopdown` on the PATH plus VHS, ttyd and ffmpeg), install, four commands, the demo share card (`docs/card.png`, from `slopdown export --demo`), two lines on privacy, and one short disclaimer (parody, rough numbers, no vendor affiliation, own pixel drawings). It does not explain the slides or the Slop Index formula; that is the surprise.
+- `README.md` is the front page and stays short and confident (owner decision, 2026-12-13): badges, the demo GIF (`docs/demo.gif`, recorded with `vhs docs/demo.tape`, which needs `slopdown` on the PATH plus VHS, ttyd and ffmpeg), install, four commands, the title as the SLOPDOWN wordmark on a transparent background (`docs/logo.svg`, written by `go run docs/gen_logo.go` from the same block font as the welcome slide), the demo share card (`docs/card.png`, from `slopdown export --demo`), two lines on privacy, and one short disclaimer (parody, rough numbers, no vendor affiliation, own pixel drawings). It does not explain the slides or the Slop Index formula; that is the surprise.
 - Launch plan: a Show HN and Reddit post on the same day, v0.1 release, submit to awesome lists.
 
 ## 12. Open questions for the owner
