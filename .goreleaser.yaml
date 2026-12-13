@@ -73,3 +73,53 @@ homebrew_casks:
           on_macos do
             run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/slopdown"]
           end
+
+# Linux packages, attached to the GitHub release next to the archives. They
+# need no extra repository or account.
+nfpms:
+  - id: slopdown
+    package_name: slopdown
+    homepage: https://github.com/Zikabyte/slopdown
+    description: Your year with AI coding agents, as a terminal slideshow and a share card
+    license: MIT
+    # A GitHub noreply address, so no personal email ends up in the packages.
+    maintainer: Zikabyte <zikabyte@users.noreply.github.com>
+    formats: [deb, rpm, apk, archlinux]
+    bindir: /usr/bin
+
+# Windows, through Scoop. Pushed to the bucket repository Zikabyte/scoop-bucket
+# only when SCOOP_BUCKET_TOKEN is set.
+scoops:
+  - name: slopdown
+    repository:
+      owner: Zikabyte
+      name: scoop-bucket
+      token: '{{ index .Env "SCOOP_BUCKET_TOKEN" }}'
+    skip_upload: '{{ if index .Env "SCOOP_BUCKET_TOKEN" }}false{{ else }}true{{ end }}'
+    homepage: https://github.com/Zikabyte/slopdown
+    description: Your year with AI coding agents, as a terminal slideshow and a share card
+    license: MIT
+
+# Windows, through winget. GoReleaser pushes a branch to a fork of
+# microsoft/winget-pkgs and opens a pull request, which Microsoft reviews
+# before the package shows up. Only when WINGET_TOKEN is set.
+winget:
+  - name: slopdown
+    publisher: Zikabyte
+    package_identifier: Zikabyte.slopdown
+    short_description: Your year with AI coding agents, as a terminal slideshow and a share card
+    license: MIT
+    homepage: https://github.com/Zikabyte/slopdown
+    publisher_url: https://github.com/Zikabyte
+    tags: [cli, terminal, ai]
+    skip_upload: '{{ if index .Env "WINGET_TOKEN" }}false{{ else }}true{{ end }}'
+    repository:
+      owner: Zikabyte
+      name: winget-pkgs
+      token: '{{ index .Env "WINGET_TOKEN" }}'
+      pull_request:
+        enabled: true
+        base:
+          owner: microsoft
+          name: winget-pkgs
+          branch: master

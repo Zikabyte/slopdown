@@ -33,6 +33,10 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Optional: lets GoReleaser push the Homebrew formula to
+          # Optional: lets GoReleaser push the Homebrew cask to
           # Zikabyte/homebrew-tap. Without it that step is skipped.
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          # Same idea for Scoop (Zikabyte/scoop-bucket) and winget (a pull
+          # request from Zikabyte/winget-pkgs to microsoft/winget-pkgs).
+          SCOOP_BUCKET_TOKEN: ${{ secrets.SCOOP_BUCKET_TOKEN }}
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
