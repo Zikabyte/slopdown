@@ -24,7 +24,10 @@ type SlopConfig struct {
 	FullLateNightShare    float64 // sessions starting 00:00-04:59
 }
 
-// DefaultSlopConfig returns the owner's weights and the first-guess thresholds.
+// DefaultSlopConfig returns the owner's weights and the tuned thresholds. They
+// were first guessed too high (6 h, 60%, 40%, 30%): a heavy user scored as a
+// light one, so each "full" value now describes a really heavy user instead of
+// an extreme one.
 func DefaultSlopConfig() SlopConfig {
 	return SlopConfig{
 		WeightIntensity:    30,
@@ -32,10 +35,10 @@ func DefaultSlopConfig() SlopConfig {
 		WeightShortPrompts: 30,
 		WeightLateNight:    10,
 
-		FullHoursPerActiveDay: 6,
-		FullActiveDayShare:    0.60,
-		FullShortPromptShare:  0.40,
-		FullLateNightShare:    0.30,
+		FullHoursPerActiveDay: 4,
+		FullActiveDayShare:    0.35,
+		FullShortPromptShare:  0.20,
+		FullLateNightShare:    0.20,
 	}
 }
 

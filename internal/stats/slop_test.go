@@ -5,8 +5,46 @@ import (
 	"time"
 )
 
+// testConfig pins the thresholds the expectations below were worked out with,
+// so tuning DefaultSlopConfig never breaks them.
+func testConfig() SlopConfig {
+	return SlopConfig{
+		WeightIntensity:    30,
+		WeightConsistency:  30,
+		WeightShortPrompts: 30,
+		WeightLateNight:    10,
+
+		FullHoursPerActiveDay: 6,
+		FullActiveDayShare:    0.60,
+		FullShortPromptShare:  0.40,
+		FullLateNightShare:    0.30,
+	}
+}
+
+func TestDefaultSlopConfig(t *testing.T) {
+	c := DefaultSlopConfig()
+	if sum := c.WeightIntensity + c.WeightConsistency + c.WeightShortPrompts + c.WeightLateNight; sum != 100 {
+		t.Errorf("weights add up to %v, want 100", sum)
+	}
+	for name, v := range map[string]float64{
+		"FullHoursPerActiveDay": c.FullHoursPerActiveDay,
+		"FullActiveDayShare":    c.FullActiveDayShare,
+		"FullShortPromptShare":  c.FullShortPromptShare,
+		"FullLateNightShare":    c.FullLateNightShare,
+	} {
+		if v <= 0 {
+			t.Errorf("%s = %v, must be above 0", name, v)
+		}
+	}
+	for _, share := range []float64{c.FullActiveDayShare, c.FullShortPromptShare, c.FullLateNightShare} {
+		if share > 1 {
+			t.Errorf("a share threshold is %v, must not exceed 1", share)
+		}
+	}
+}
+
 func TestSlopScore(t *testing.T) {
-	cfg := DefaultSlopConfig()
+	cfg := testConfig()
 	tests := []struct {
 		name   string
 		r      Result
@@ -39,7 +77,7 @@ func TestSlopScore(t *testing.T) {
 
 func TestSlopScoreIsRounded(t *testing.T) {
 	// Only intensity: 1 h/day of 6 -> 30 * (1/6) = 5.0; 0.9 h -> 4.5 rounds to 5.
-	cfg := DefaultSlopConfig()
+	cfg := testConfig()
 	r := Result{Hours: 0.9, ActiveDays: 1}
 	if got := cfg.Score(r, 1_000_000).Score; got != 5 {
 		t.Errorf("Score = %d, want 5", got)
@@ -47,7 +85,7 @@ func TestSlopScoreIsRounded(t *testing.T) {
 }
 
 func TestSlopConfigIsTheOnlyKnob(t *testing.T) {
-	cfg := DefaultSlopConfig()
+	cfg := testConfig()
 	cfg.WeightIntensity, cfg.WeightConsistency, cfg.WeightShortPrompts, cfg.WeightLateNight = 0, 0, 0, 100
 	cfg.FullLateNightShare = 0.5
 	r := Result{Sessions: 10, LateNightSessions: 5}
@@ -57,7 +95,7 @@ func TestSlopConfigIsTheOnlyKnob(t *testing.T) {
 }
 
 func TestSlopComponentTexts(t *testing.T) {
-	s := DefaultSlopConfig().Score(Result{Hours: 21, ActiveDays: 10, Prompts: 50, ShortPrompts: 19, Sessions: 9, LateNightSessions: 2}, 100)
+	s := testConfig().Score(Result{Hours: 21, ActiveDays: 10, Prompts: 50, ShortPrompts: 19, Sessions: 9, LateNightSessions: 2}, 100)
 	want := []string{
 		"Hours with AI per active day: 2.1 h",
 		"Days you used AI: 10%",
@@ -76,7 +114,7 @@ func TestSlopComponentTexts(t *testing.T) {
 
 func TestSlopStrongest(t *testing.T) {
 	// Points: intensity 30*0.35=10.5, consistency 30*(0.1/0.6)=5, short 30*0.95=28.5, late 10*0.73=7.3
-	s := DefaultSlopConfig().Score(Result{Hours: 21, ActiveDays: 10, Prompts: 50, ShortPrompts: 19, Sessions: 9, LateNightSessions: 2}, 100)
+	s := testConfig().Score(Result{Hours: 21, ActiveDays: 10, Prompts: 50, ShortPrompts: 19, Sessions: 9, LateNightSessions: 2}, 100)
 	top := s.Strongest(2)
 	if len(top) != 2 || top[0].Label != "Short prompts" || top[1].Label != "Hours with AI per active day" {
 		t.Errorf("Strongest(2) = %+v", top)
@@ -84,7 +122,7 @@ func TestSlopStrongest(t *testing.T) {
 	if all := s.Strongest(10); len(all) != 4 {
 		t.Errorf("Strongest(10) returned %d, want all 4", len(all))
 	}
-	if none := DefaultSlopConfig().Score(Result{}, 365).Strongest(3); len(none) != 0 {
+	if none := testConfig().Score(Result{}, 365).Strongest(3); len(none) != 0 {
 		t.Errorf("Strongest on an empty recap = %+v, want none", none)
 	}
 }
