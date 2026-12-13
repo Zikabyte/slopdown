@@ -2,13 +2,14 @@ package ui
 
 import (
 	"fmt"
-	"strings"
+	"image/color"
 	"time"
 )
 
-// Slide 0: a boot screen. The wordmark sweeps in, then the checklist of
-// agents ticks off one by one. It is not one of the nine recap slides and
-// does not go on the share card.
+// Slide 0: a Matrix-style boot screen. Digital rain falls, a short boot log
+// types out, then the wordmark decodes out of noise and the checklist of
+// agents ticks off. It is not one of the nine recap slides and does not go
+// on the share card.
 type welcomeSlide struct{}
 
 const (
@@ -18,94 +19,161 @@ const (
 )
 
 var welcomePalette = Palette{
-	BG:     hex("#0D0B14"),
-	FG:     hex("#E9E4F5"),
-	Dim:    hex("#7C7396"),
-	Accent: hex("#FF4FD8"),
+	BG:     hex("#000A03"),
+	FG:     hex("#B6FFC4"),
+	Dim:    hex("#2E8B45"),
+	Accent: hex("#00FF41"),
 }
 
 var (
-	welcomeCyan = hex("#29E3F5")
-	welcomeOK   = hex("#5CF2A8")
-	welcomeNo   = hex("#FF6B81")
+	welcomeHead  = hex("#E6FFEA") // the bright head of a rain drop
+	welcomeLight = hex("#7CFF9C")
+	welcomeNo    = hex("#FF5C6C")
 )
 
 func (welcomeSlide) Name() string            { return "welcome" }
 func (welcomeSlide) Palette() Palette        { return welcomePalette }
-func (welcomeSlide) Duration() time.Duration { return 1600 * time.Millisecond }
+func (welcomeSlide) Duration() time.Duration { return 3200 * time.Millisecond }
 
 // Phases of the entrance, as shares of the animation.
 const (
-	welcomeWordEnd   = 0.35 // wordmark finished sweeping in
-	welcomeSloganEnd = 0.55 // slogan finished typing
-	welcomeListStart = 0.62 // first checklist row starts
-	welcomeListStep  = 0.12 // gap between checklist rows
-	welcomeListWait  = 0.08 // how long a row shows "…" before its result
+	wRainFade    = 0.45 // rain has died out by here
+	wLogStart    = 0.16 // first boot log line starts typing
+	wLogStep     = 0.06 // gap between boot log lines
+	wLogEnd      = 0.52 // the screen clears and the welcome begins
+	wDecodeEnd   = 0.70 // wordmark fully decoded
+	wSloganEnd   = 0.80 // slogan fully typed
+	wListHead    = 0.82 // checklist heading appears
+	wCardStart   = 0.84 // first agent card starts
+	wCardStep    = 0.05 // gap between agent cards
+	wCardSpinner = 0.05 // how long a card spins before its result
+	welcomeRows  = 19   // height of the finished layout
 )
+
+var bootLog = []string{
+	"slopdown // boot sequence",
+	"[ OK ] local logs only, read-only",
+	"[ OK ] network: none",
+	"[ OK ] reading agent folders",
+	"[ OK ] warming up the roast engine",
+}
+
+var rainTrail = gradient(6, hex("#00FF41"), hex("#06400F"))
 
 func (welcomeSlide) Body(f Frame) string {
 	p := welcomePalette
+	c := newCanvas(f.W, f.H)
 	t := f.T
 
-	lines := []line{}
-	lines = append(lines, wordmark(p, t)...)
-	lines = append(lines, p.Blank(1))
+	if t < wLogEnd {
+		if t < wRainFade {
+			density := 0.75
+			if t > 0.15 {
+				density = 0.75 * (wRainFade - t) / (wRainFade - 0.15)
+			}
+			c.rain(t, density, welcomeHead, rainTrail)
+		}
+		drawBootLog(c, p, t)
+		return c.render(p)
+	}
 
-	// Slogan, typed out.
+	top := max(0, (f.H-welcomeRows)/2)
+	y := top
+	drawWordmark(c, p, t, y)
+	y += digitH + 1
+
+	// Slogan, typed in place so it does not drift.
 	slogan := []rune(welcomeSlogan)
-	n := int(clamp01((t-welcomeWordEnd)/(welcomeSloganEnd-welcomeWordEnd)) * float64(len(slogan)))
-	// Padded to its full width so the half-typed slogan does not drift.
-	lines = append(lines, p.padTo(p.In(welcomeCyan).Bold(true).Render(string(slogan[:n])), len(slogan)))
-	lines = append(lines, p.Blank(1))
+	n := int(clamp01((t-wDecodeEnd)/(wSloganEnd-wDecodeEnd)) * float64(len(slogan)))
+	c.text((f.W-len(slogan))/2, y, string(slogan[:n]), p.Accent, true)
+	y += 2
 
-	// Explanation and year appear together after the slogan.
-	if t >= welcomeSloganEnd {
-		lines = append(lines, p.Text().Render(welcomeLine1), p.Muted().Render(welcomeLine2))
-	} else {
-		lines = append(lines, p.Blank(1), p.Blank(1))
+	if t >= wSloganEnd {
+		c.centered(y, welcomeLine1, p.FG, false)
+		c.centered(y+1, welcomeLine2, p.Dim, false)
+		c.centered(y+3, yearBadge(f.Data), welcomeLight, true)
 	}
-	lines = append(lines, p.Blank(1))
-	if t >= welcomeSloganEnd {
-		lines = append(lines, p.Accented().Bold(true).Render(yearBadge(f.Data)))
-	} else {
-		lines = append(lines, p.Blank(1))
-	}
-	lines = append(lines, p.Blank(1))
+	y += 5
 
-	lines = append(lines, checklist(p, f)...)
-	lines = append(lines, p.Blank(1))
+	if t >= wListHead {
+		head := "Detected on this machine"
+		if f.Data.Demo {
+			head = "Sample agents"
+		}
+		c.centered(y, head, p.Dim, false)
+	}
+	drawCards(c, p, f, y+1)
+	y += 1 + 3 + 1
 
 	if t >= 1 {
-		lines = append(lines, p.Muted().Render("press → to start"))
-	} else {
-		lines = append(lines, p.Blank(1))
+		c.centered(y, "press → to start", p.Dim, false)
 	}
-	return p.stack(lines)
+	return c.render(p)
 }
 
-// wordmark sweeps in from the left; the column at the edge is bright.
-func wordmark(p Palette, t float64) []line {
+// drawBootLog types the boot lines in the middle of the screen, over the
+// rain, on a cleared box so the text stays readable.
+func drawBootLog(c *canvas, p Palette, t float64) {
+	width := 0
+	for _, l := range bootLog {
+		width = max(width, len([]rune(l)))
+	}
+	x := (c.w - width) / 2
+	y := (c.h - len(bootLog)) / 2
+	started := t >= wLogStart
+	if started {
+		c.clear(x-2, y-1, width+4, len(bootLog)+2)
+	}
+	lastTyped := -1
+	for i, l := range bootLog {
+		start := wLogStart + float64(i)*wLogStep
+		if t < start {
+			break
+		}
+		runes := []rune(l)
+		n := int(clamp01((t-start)/wLogStep) * float64(len(runes)))
+		lastTyped = i
+		fg := p.Dim
+		if i == 0 {
+			fg = p.FG
+		}
+		c.text(x, y+i, string(runes[:n]), fg, i == 0)
+		// "OK" lights up once it has been typed.
+		if i > 0 && n >= 6 {
+			c.text(x+2, y+i, "OK", p.Accent, true)
+		}
+	}
+	// A blinking cursor after the last line that has started.
+	if lastTyped >= 0 && int(t*30)%2 == 0 {
+		n := len([]rune(bootLog[lastTyped]))
+		start := wLogStart + float64(lastTyped)*wLogStep
+		typed := int(clamp01((t-start)/wLogStep) * float64(n))
+		c.set(x+typed, y+lastTyped, '█', p.Accent, false)
+	}
+}
+
+// drawWordmark decodes SLOPDOWN out of noise from left to right.
+func drawWordmark(c *canvas, p Palette, t float64, y int) {
 	rows := wordRows("SLOPDOWN")
 	width := len([]rune(rows[0]))
-	colors := gradient(width, p.Accent, welcomeCyan)
-	reveal := int(clamp01(t/welcomeWordEnd) * float64(width+1))
-
-	out := make([]line, digitH)
+	x0 := (c.w - width) / 2
+	colors := gradient(width, hex("#00C62E"), welcomeLight)
+	frame := int(t * 40)
+	span := (wDecodeEnd - wLogEnd) * 0.8
 	for r := range rows {
-		var s string
-		for c, ch := range []rune(rows[r]) {
-			switch {
-			case ch == ' ' || c > reveal:
-				s += p.Blank(1)
-			case c == reveal && t < welcomeWordEnd:
-				s += p.Text().Render(string(ch))
-			default:
-				s += p.In(colors[c]).Render(string(ch))
+		for col, ch := range []rune(rows[r]) {
+			if ch == ' ' {
+				continue
 			}
+			resolveAt := wLogEnd + float64(col)/float64(width)*span
+			if t >= resolveAt+(wDecodeEnd-wLogEnd)*0.2 {
+				c.set(x0+col, y+r, '█', colors[col], true)
+				continue
+			}
+			glyph := rune(rainGlyphs[hash(col, r, frame)%uint32(len(rainGlyphs))])
+			c.set(x0+col, y+r, glyph, p.Dim, false)
 		}
-		out[r] = s
 	}
-	return out
 }
 
 func yearBadge(d Data) string {
@@ -115,39 +183,54 @@ func yearBadge(d Data) string {
 	return fmt.Sprintf("[ %d ]", d.Result.Year)
 }
 
-// checklist shows which agents were found. Each row first shows "…" and then
-// its result, so the screen looks like it is scanning.
-func checklist(p Palette, f Frame) []line {
-	head := "Detected on this machine"
-	if f.Data.Demo {
-		head = "Sample agents"
+// drawCards draws one card per agent side by side: the icon, then a mark with
+// the name and the prompt count. Each card first spins, then shows its result.
+func drawCards(c *canvas, p Palette, f Frame, y int) {
+	agents := f.Data.Agents
+	if len(agents) == 0 {
+		return
 	}
-	out := []line{p.Muted().Render(head)}
-
-	width := 0
-	for _, a := range f.Data.Agents {
-		width = max(width, len([]rune(a.Name)))
+	type card struct {
+		name, line2 string
+		mark        rune
+		markColor   color.Color
+		textColor   color.Color
+		w           int
 	}
-	for i, a := range f.Data.Agents {
-		start := welcomeListStart + float64(i)*welcomeListStep
-		name := a.Name + spaces(width-len([]rune(a.Name)))
-		switch {
-		case f.T < start:
-			out = append(out, p.Blank(1))
-		case f.T < start+welcomeListWait:
-			out = append(out, p.Muted().Render("…  "+name))
-		case a.Prompts > 0:
-			out = append(out, p.In(welcomeOK).Bold(true).Render("✓")+p.Blank(2)+p.Text().Render(name)+p.Blank(3)+p.Muted().Render(promptCount(a.Prompts)))
-		default:
-			out = append(out, p.In(welcomeNo).Bold(true).Render("✗")+p.Blank(2)+p.Muted().Render(name)+p.Blank(3)+p.Muted().Render("not found"))
+	const gap = 6
+	cards := make([]card, len(agents))
+	total := -gap
+	for i, a := range agents {
+		cd := card{name: a.Name}
+		if a.Prompts > 0 {
+			cd.mark, cd.markColor, cd.textColor, cd.line2 = '✓', p.Accent, p.FG, promptCount(a.Prompts)
+		} else {
+			cd.mark, cd.markColor, cd.textColor, cd.line2 = '✗', welcomeNo, p.Dim, "not found"
 		}
+		cd.w = iconW + 2 + max(len([]rune(cd.name))+2, len([]rune(cd.line2))+2)
+		cards[i] = cd
+		total += cd.w + gap
 	}
-	// Rows share one width so the marks and names line up when centered.
-	w := blockWidth(out[1:])
-	for i := 1; i < len(out); i++ {
-		out[i] = p.padTo(out[i], w)
+	x := (c.w - total) / 2
+	spinner := []rune(`|/-\`)
+	for i, cd := range cards {
+		start := wCardStart + float64(i)*wCardStep
+		if f.T >= start {
+			a := agents[i]
+			done := f.T >= start+wCardSpinner
+			c.drawIcon(x, y, a.ID, done && a.Prompts > 0, p.Dim)
+			tx := x + iconW + 2
+			if !done {
+				c.set(tx, y+1, spinner[int(f.T*40)%len(spinner)], p.Accent, false)
+				c.text(tx+2, y+1, cd.name, p.Dim, false)
+			} else {
+				c.set(tx, y+1, cd.mark, cd.markColor, true)
+				c.text(tx+2, y+1, cd.name, cd.textColor, false)
+				c.text(tx+2, y+2, cd.line2, p.Dim, false)
+			}
+		}
+		x += cd.w + gap
 	}
-	return out
 }
 
 func promptCount(n int) string {
@@ -160,12 +243,12 @@ func promptCount(n int) string {
 // comma writes n with thousands separators.
 func comma(n int) string {
 	s := itoa(n)
-	var b strings.Builder
-	for i, ch := range s {
+	out := make([]byte, 0, len(s)+len(s)/3)
+	for i := range s {
 		if i > 0 && (len(s)-i)%3 == 0 {
-			b.WriteByte(',')
+			out = append(out, ',')
 		}
-		b.WriteRune(ch)
+		out = append(out, s[i])
 	}
-	return b.String()
+	return string(out)
 }

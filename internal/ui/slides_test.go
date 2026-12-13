@@ -22,7 +22,7 @@ func testData() Data {
 	period := stats.PeriodDays(2026, time.Date(2026, time.December, 13, 12, 0, 0, 0, time.UTC))
 	d := NewData(r, stats.DefaultSlopConfig(), 0.26, period)
 	d.Demo = true
-	d.Agents = []AgentStatus{{Name: "Claude Code", Prompts: 930}, {Name: "Codex", Prompts: 399}}
+	d.Agents = []AgentStatus{{ID: "claude", Name: "Claude Code", Prompts: 930}, {ID: "codex", Name: "Codex", Prompts: 399}}
 	return d
 }
 
@@ -96,7 +96,7 @@ func TestGoldenFrames(t *testing.T) {
 	d := testData()
 	slides := Deck()
 	for i, s := range slides {
-		for _, at := range []float64{0.5, 1} {
+		for _, at := range []float64{0.3, 0.6, 1} {
 			out := Plain(RenderFrame(slides, d, i, 80, 24, at)) + "\n"
 			path := filepath.Join("testdata", fmt.Sprintf("%02d_%s_t%03d.golden", i+1, s.Name(), int(at*100)))
 			if *update {

@@ -11,6 +11,7 @@ import (
 // AgentStatus is one line of the welcome checklist. Only counts are kept,
 // never anything from the messages.
 type AgentStatus struct {
+	ID      string // "claude" or "codex", picks the icon
 	Name    string // display name, such as "Claude Code"
 	Prompts int    // prompts found in the selected year; zero means not found
 }
