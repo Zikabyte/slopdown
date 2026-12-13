@@ -22,10 +22,8 @@ var (
 	winColor    = hex("#020D05")
 	barColor    = hex("#06180B")
 	borderColor = hex("#14572A")
-	headColor   = hex("#E6FFEA") // the bright head of a rain drop: big numbers
-	textColor   = hex("#B6FFC4")
-	subColor    = hex("#5FBF7B")
-	dimColor    = hex("#2E8B45")
+	whiteColor  = hex("#FFFFFF") // all light text is flat white, no tint
+	greyColor   = hex("#9A9A9A") // captions and other quiet text
 	accentColor = hex("#00FF41")
 	shadowColor = hex("#053A14")
 	trackColor  = hex("#12401F")
@@ -67,7 +65,7 @@ func drawCard(p *painter, l layout, in Input) {
 	}
 	mono12 := p.face(mono, u/0.6)
 	p.text("$", l.cx, y+u*1.4, p.face(monoBold, u/0.6), accentColor, 0)
-	p.text(strings.TrimPrefix(prompt, "$"), l.cx+u, y+u*1.4, mono12, textColor, 0)
+	p.text(strings.TrimPrefix(prompt, "$"), l.cx+u, y+u*1.4, mono12, whiteColor, 0)
 	y += 2*u + u*0.75
 
 	drawWordmark(p, l.cx, y, u)
@@ -89,7 +87,7 @@ func drawCard(p *painter, l layout, in Input) {
 		p.text("$", l.cx, l.footerBase, p.face(monoBold, u/0.6), accentColor, 0)
 		p.rect(l.cx+u*2, l.footerBase-u*1.3, u, u*1.7, accentColor)
 		if in.Demo {
-			p.text("demo data", l.cx+l.cw, l.footerBase, mono12, dimColor, 1)
+			p.text("demo data", l.cx+l.cw, l.footerBase, mono12, greyColor, 1)
 		}
 	}
 	drawScanlines(p, l)
@@ -122,7 +120,7 @@ func drawRain(p *painter, l layout) {
 			strength := 0.5 * (1 - float64(d)/float64(tail+1))
 			c := color.Color(accentColor)
 			if d == 0 {
-				c, strength = headColor, 0.7
+				c, strength = whiteColor, 0.7
 			}
 			p.dc.SetFontFace(face)
 			p.dc.SetColor(alpha(c, strength))
@@ -156,7 +154,7 @@ func drawWindow(p *painter, l layout, year int, demo bool) {
 		p.circle(l.wx+l.bar*0.5+float64(i)*l.bar*0.4, l.wy+l.bar/2, r, c)
 	}
 	title := fmt.Sprintf("slopdown — ~/%d", year)
-	p.text(title, l.wx+l.ww/2, l.wy+l.bar/2+l.u*0.5, p.face(mono, l.u/0.6), subColor, 0.5)
+	p.text(title, l.wx+l.ww/2, l.wy+l.bar/2+l.u*0.5, p.face(mono, l.u/0.6), greyColor, 0.5)
 }
 
 // drawScanlines lays thin dark lines over the window, like an old screen.
@@ -262,7 +260,7 @@ func drawGauge(p *painter, l layout, x, y float64, score int) {
 	for r := range rows {
 		for c, ch := range rows[r] {
 			if ch != ' ' {
-				p.rect(dx+float64(c)*u, dy+float64(r)*2*u, u, 2*u, headColor)
+				p.rect(dx+float64(c)*u, dy+float64(r)*2*u, u, 2*u, whiteColor)
 			}
 		}
 	}
@@ -285,7 +283,7 @@ func drawVerdict(p *painter, l layout, cx, y float64, s stats.Slop, accent color
 		if i == 3 {
 			break
 		}
-		p.text(line, cx, y+2*u*float64(i)+u*1.4, desc, textColor, 0.5)
+		p.text(line, cx, y+2*u*float64(i)+u*1.4, desc, whiteColor, 0.5)
 	}
 }
 
@@ -349,9 +347,9 @@ func (p *painter) tile(l layout, x, y, w float64, accent color.Color, label, val
 	p.frame(l, x, y, w, h, accent, label)
 
 	vf, value := p.fit(monoBold, value, h*0.36, h*0.16, maxW)
-	p.text(value, x+pad, y+h*0.57, vf, headColor, 0)
+	p.text(value, x+pad, y+h*0.57, vf, whiteColor, 0)
 	sf, sub := p.fit(mono, sub, h*0.15, h*0.1, maxW)
-	p.text(sub, x+pad, y+h*0.83, sf, subColor, 0)
+	p.text(sub, x+pad, y+h*0.83, sf, greyColor, 0)
 }
 
 // drawActivityTile shows the days you used AI, with a small contribution
@@ -364,10 +362,10 @@ func drawActivityTile(p *painter, l layout, x, y, w float64, r stats.Result) {
 
 	value := plural(r.ActiveDays, "day")
 	vf, value := p.fit(monoBold, value, h*0.36, h*0.16, textW)
-	p.text(value, x+pad, y+h*0.57, vf, headColor, 0)
+	p.text(value, x+pad, y+h*0.57, vf, whiteColor, 0)
 	sub := "streak " + plural(r.LongestStreak, "day")
 	sf, sub := p.fit(mono, sub, h*0.15, h*0.1, textW)
-	p.text(sub, x+pad, y+h*0.83, sf, subColor, 0)
+	p.text(sub, x+pad, y+h*0.83, sf, greyColor, 0)
 
 	days := len(r.DayPrompts)
 	if days == 0 {
@@ -405,9 +403,9 @@ func drawOtherTile(p *painter, l layout, x, y, w float64, r stats.Result) {
 		cx := x + pad + float64(i)*colW
 		num := comma(it.n)
 		nf, num := p.fit(monoBold, num, h*0.36, h*0.16, colW-pad*0.5)
-		p.text(num, cx, y+h*0.57, nf, headColor, 0)
+		p.text(num, cx, y+h*0.57, nf, whiteColor, 0)
 		cf, caption := p.fit(mono, it.caption, h*0.15, h*0.1, colW-pad*0.5)
-		p.text(caption, cx, y+h*0.83, cf, subColor, 0)
+		p.text(caption, cx, y+h*0.83, cf, greyColor, 0)
 	}
 }
 

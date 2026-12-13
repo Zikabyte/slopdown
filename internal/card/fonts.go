@@ -1,30 +1,35 @@
 package card
 
 import (
+	_ "embed"
 	"fmt"
 
 	"golang.org/x/image/font"
-	"golang.org/x/image/font/gofont/gobold"
-	"golang.org/x/image/font/gofont/gomono"
-	"golang.org/x/image/font/gofont/gomonobold"
-	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/opentype"
 )
 
-// kind picks one of the embedded Go fonts. They ship inside the binary, so
-// the card looks the same everywhere and needs nothing from the machine.
+// JetBrains Mono, embedded so the card looks the same on every machine and
+// needs nothing installed. It is licensed under the SIL Open Font License
+// (fonts/OFL.txt), which allows this.
+var (
+	//go:embed fonts/JetBrainsMono-Regular.ttf
+	jetBrainsRegular []byte
+	//go:embed fonts/JetBrainsMono-Bold.ttf
+	jetBrainsBold []byte
+)
+
+// kind picks the weight of the font. The card is all monospace, like a
+// terminal.
 type kind int
 
 const (
 	mono     kind = iota // labels and small text
-	monoBold             // numbers and the wordmark
-	sans                 // running text
-	sansBold             // the title
+	monoBold             // numbers, the title and the wordmark's prompt
 )
 
 // fontSet parses the fonts once per card and hands out faces by size.
 type fontSet struct {
-	fonts [4]*opentype.Font
+	fonts [2]*opentype.Font
 	faces map[faceKey]font.Face
 }
 
@@ -35,7 +40,7 @@ type faceKey struct {
 
 func newFontSet() (*fontSet, error) {
 	fs := &fontSet{faces: map[faceKey]font.Face{}}
-	for i, data := range [][]byte{gomono.TTF, gomonobold.TTF, goregular.TTF, gobold.TTF} {
+	for i, data := range [][]byte{jetBrainsRegular, jetBrainsBold} {
 		f, err := opentype.Parse(data)
 		if err != nil {
 			return nil, fmt.Errorf("parse embedded font: %w", err)
