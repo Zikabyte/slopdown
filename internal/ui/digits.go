@@ -59,3 +59,30 @@ func itoa(n int) string {
 	}
 	return string(b)
 }
+
+// bigRows renders text made of digits, dots and spaces as five rows of block
+// characters. A space is as wide as a digit, so a number can be padded to a
+// fixed width while it counts up.
+func bigRows(s string) [digitH]string {
+	var rows [digitH]string
+	for i, ch := range s {
+		for r := 0; r < digitH; r++ {
+			if i > 0 {
+				rows[r] += spaces(digitGap)
+			}
+			switch {
+			case ch >= '0' && ch <= '9':
+				rows[r] += digitFont[ch-'0'][r]
+			case ch == '.':
+				if r == digitH-1 {
+					rows[r] += "██"
+				} else {
+					rows[r] += "  "
+				}
+			default:
+				rows[r] += spaces(digitW)
+			}
+		}
+	}
+	return rows
+}

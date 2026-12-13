@@ -34,6 +34,7 @@ func Deck() []Slide {
 		heatmapSlide{},
 		podiumSlide{},
 		languageSlide{},
+		waterSlide{},
 	}
 }
 
