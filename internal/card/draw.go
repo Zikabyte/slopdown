@@ -82,14 +82,27 @@ func drawCard(p *painter, l layout, in Input) {
 	drawVerdict(p, l, gx, y, in.Slop, accent)
 
 	drawTiles(p, l, in)
-	if l.footer {
-		p.text("$", l.cx, l.footerBase, p.face(monoBold, u/0.6), accentColor, 0)
-		p.rect(l.cx+u*2, l.footerBase-u*1.3, u, u*1.7, accentColor)
-		if in.Demo {
-			p.text("demo data", l.cx+l.cw, l.footerBase, mono12, greyColor, 1)
-		}
-	}
+	drawFooter(p, l, in.Demo)
 	drawScanlines(p, l)
+}
+
+// drawFooter is the install hint: the repo URL typed after a prompt, with a
+// block cursor. The tall card adds a grey shell comment above it. "demo data"
+// is only there when the numbers are samples.
+func drawFooter(p *painter, l layout, demo bool) {
+	u := l.u
+	regular := p.face(mono, u/0.6)
+	bold := p.face(monoBold, u/0.6)
+	if l.footNote {
+		p.text("# want your own recap? install slopdown at", l.footX, l.footBase-u*2.6, regular, greyColor, 0)
+	}
+	p.text("$", l.footX, l.footBase, bold, accentColor, 0)
+	urlX := l.footX + u*2
+	p.text(repoURL, urlX, l.footBase, bold, whiteColor, 0)
+	p.rect(urlX+p.width(repoURL, bold)+u*0.3, l.footBase-u*1.3, u, u*1.7, accentColor)
+	if demo && l.footNote {
+		p.text("demo data", l.footX+l.footW, l.footBase, regular, greyColor, 1)
+	}
 }
 
 // drawWindow draws the terminal window: a title bar with three dots and the

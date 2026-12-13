@@ -28,9 +28,12 @@ type layout struct {
 	// tiles: four rows, the first and third hold two tiles
 	tx, ty, tw, th, gap float64
 
-	// footer prompt; only the tall card has room for it
-	footer     bool
-	footerBase float64
+	// footer: the install hint with the repo URL. footX and footBase are the
+	// left edge and the baseline of the URL line, footW its width (for the
+	// right-aligned "demo data"). Only the tall card has room for the grey
+	// comment line above the URL.
+	footX, footW, footBase float64
+	footNote               bool
 }
 
 // cols is how many cells wide the wordmark column is: the width of SLOPDOWN
@@ -40,10 +43,10 @@ const cols = 48
 var tallLayout = layout{
 	vw: 1080, vh: 1920, u: 17,
 	wx: 40, wy: 90, ww: 1000, wh: 1760, bar: 60,
-	cx: 132, cw: cols * 17, top: 240,
+	cx: 132, cw: cols * 17, top: 215,
 	gapPrompt: 2, gapWord: 2, gapSlogan: 3.5, gapTitle: 1.5, gapDesc: 1.4,
-	tx: 132, ty: 1235, tw: cols * 17, th: 104, gap: 18,
-	footer: true, footerBase: 1764,
+	tx: 132, ty: 1210, tw: cols * 17, th: 104, gap: 18,
+	footX: 132, footW: cols * 17, footBase: 1770, footNote: true,
 }
 
 var wideLayout = layout{
@@ -51,7 +54,8 @@ var wideLayout = layout{
 	wx: 14, wy: 14, ww: 1172, wh: 599, bar: 30,
 	cx: 62, cw: cols * 9.5, top: 83,
 	gapPrompt: 1.2, gapWord: 1.2, gapSlogan: 2, gapTitle: 1, gapDesc: 1,
-	tx: 580, ty: 104, tw: 558, th: 100, gap: 16,
+	tx: 580, ty: 100, tw: 558, th: 96, gap: 14,
+	footX: 580, footW: 558, footBase: 562,
 }
 
 // gaugeTop is where the gauge starts: under the prompt line, the wordmark and

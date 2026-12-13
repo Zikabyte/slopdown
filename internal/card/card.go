@@ -17,6 +17,10 @@ import (
 	"github.com/zikabyte/slopdown/internal/stats"
 )
 
+// repoURL is the install hint at the bottom of the card. It keeps the
+// capitals of the GitHub owner name; GitHub ignores case in URLs.
+const repoURL = "github.com/Zikabyte/slopdown"
+
 // Input is everything a card shows.
 type Input struct {
 	Result  stats.Result
