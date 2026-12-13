@@ -231,3 +231,35 @@ func TestGoldenCards(t *testing.T) {
 		}
 	}
 }
+
+// Every row of a sprite must be as wide as the first, or the picture would
+// come out lopsided.
+func TestSpritesAreRectangles(t *testing.T) {
+	sprites := map[string]sprite{
+		"hourglass": hourglassSprite(), "clawd": clawdSprite(), "terminal": terminalSprite(codexColor),
+		"unknown": unknownSprite(), "bubble": bubbleSprite(), "sorry": sorrySprite(),
+		"thanks": thanksSprite(), "caps": capsSprite(),
+		"glass empty": glassSprite(0), "glass low": glassSprite(0.05), "glass half": glassSprite(0.5), "glass full": glassSprite(1), "glass over": glassSprite(40),
+	}
+	for name, s := range sprites {
+		for i, row := range s.rows {
+			if len([]rune(row)) != s.cols() {
+				t.Errorf("%s: row %d is %d wide, want %d", name, i, len([]rune(row)), s.cols())
+			}
+			for _, ch := range row {
+				if _, ok := s.colors[ch]; !ok && ch != '.' {
+					t.Errorf("%s: row %d uses %q, which has no color", name, i, ch)
+				}
+			}
+		}
+	}
+}
+
+func TestModelSpriteFollowsTheFamily(t *testing.T) {
+	if got := modelSprite("claude"); got.cols() != 18 || len(got.rows) != 6 {
+		t.Errorf("the Claude Code mascot is %dx%d pixels, want 18x6", got.cols(), len(got.rows))
+	}
+	if modelSprite("codex").rows[0] == modelSprite("").rows[0] && modelSprite("codex").rows[3] == modelSprite("").rows[3] {
+		t.Error("Codex and unknown models should not share a picture")
+	}
+}

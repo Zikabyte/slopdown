@@ -67,10 +67,10 @@ func drawCard(p *painter, l layout, in Input) {
 	p.text(strings.TrimPrefix(prompt, "$"), l.cx+u, y+u*1.4, mono12, whiteColor, 0)
 	y += 2*u + l.gapPrompt*u
 
-	drawWordmark(p, l.cx, y, u)
+	drawWordmark(p, gx-blockWidth("SLOPDOWN")*u/2, y, u)
 	y += 6*2*u + l.gapWord*u
 
-	p.text("Your vibe coding year, unwrapped.", l.cx, y+u*1.4, p.face(monoBold, u/0.6), accentColor, 0)
+	p.text("Your vibe coding year, unwrapped.", gx, y+u*1.4, p.face(monoBold, u/0.6), accentColor, 0.5)
 	y += 2*u + l.gapSlogan*u
 
 	y = l.gaugeTop()
@@ -168,6 +168,9 @@ func blockRows(text string) [blockfont.H][]rune {
 	return rows
 }
 
+// blockWidth is the width of text in block cells, without the shadow.
+func blockWidth(text string) float64 { return float64(len(blockRows(text)[0])) }
+
 const (
 	gaugeR     = 20 // outer radius in pixels, as in the slideshow
 	gaugeThick = 5
@@ -220,14 +223,12 @@ func drawGauge(p *painter, l layout, x, y float64, score int) {
 }
 
 // drawVerdict writes the title and its description under the gauge. The
-// title is in the heaviest weight, in the color of the score, with a dark
-// shadow.
+// title is in the heaviest weight and in the color of the score.
 func drawVerdict(p *painter, l layout, cx, y float64, s stats.Slop, accent color.Color) {
 	u := l.u
 	text := strings.ToUpper(s.Title)
 	size := 3.8 * u
 	face, text := p.fit(monoHeavy, text, size, size*0.5, l.cw)
-	p.text(text, cx+u*0.18, y+size*0.9+u*0.18, face, shadowColor, 0.5)
 	p.text(text, cx, y+size*0.9, face, accent, 0.5)
 	y += size + l.gapDesc*u
 
@@ -253,18 +254,20 @@ func drawTiles(p *painter, l layout, in Input) {
 	if r.Hours > 0 {
 		hours = "~" + hoursText(r.Hours)
 	}
-	p.tile(l, l.tx, row(0), colW, hoursAccent, "HOURS WITH AI", hours, moviesLine(r.Hours))
+	p.tile(l, l.tx, row(0), colW, hoursAccent, "HOURS WITH AI", hours, moviesLine(r.Hours), hourglassSprite())
 
 	model, share := "—", ""
 	if r.FavoriteModel != "" {
 		model = stats.ModelTitle(r.FavoriteModel)
 		share = fmt.Sprintf("%.0f%% of your usage", r.ModelShare*100)
 	}
-	p.tile(l, right, row(0), colW, modelAccent, "FAVORITE MODEL", model, share)
+	p.tile(l, right, row(0), colW, modelAccent, "FAVORITE MODEL", model, share, modelSprite(stats.ModelFamily(r.FavoriteModel)))
 
 	drawActivityTile(p, l, l.tx, row(1), l.tw, r)
 
-	p.tile(l, l.tx, row(2), colW, waterAccent, "WATER WASTED (EST.)", water.Format(in.WaterML), water.Comparison(in.WaterML))
+	// The glass fills like the water slide's: one full glass is 250 mL.
+	p.tile(l, l.tx, row(2), colW, waterAccent, "WATER WASTED (EST.)", water.Format(in.WaterML), water.Comparison(in.WaterML),
+		glassSprite(in.WaterML/water.Units[0].ML))
 
 	word, words := "—", ""
 	if len(r.TopWords) > 0 {
@@ -275,7 +278,7 @@ func drawTiles(p *painter, l layout, in Input) {
 		}
 		words = strings.Join(rest, " · ")
 	}
-	p.tile(l, right, row(2), colW, wordsAccent, "MOST-USED WORDS", word, words)
+	p.tile(l, right, row(2), colW, wordsAccent, "MOST-USED WORDS", word, words, bubbleSprite())
 
 	drawOtherTile(p, l, l.tx, row(3), l.tw, r)
 }
@@ -292,17 +295,22 @@ func (p *painter) frame(l layout, x, y, w, h float64, accent color.Color, label 
 	p.text(label, x+pad, y+size*0.35, face, accent, 0)
 }
 
-// tile draws a framed tile with a big value and a line under it. A value
-// that is too long shrinks to fit.
-func (p *painter) tile(l layout, x, y, w float64, accent color.Color, label, value, sub string) {
+// tile draws a framed tile with a big value, a line under it and a small
+// picture on the right. A value that is too long shrinks to fit beside the
+// picture.
+func (p *painter) tile(l layout, x, y, w float64, accent color.Color, label, value, sub string, pic sprite) {
 	h := l.th
 	pad := h * 0.18
-	maxW := w - 2*pad
 	p.frame(l, x, y, w, h, accent, label)
+	// The picture sits in the upper right, above the line of small text, so
+	// that line can use the whole width.
+	px := pic.scale(w*0.36, h*0.56)
+	picW := p.drawSprite(pic, x+w-pad, y+h*0.4, px)
+	maxW := w - 3*pad - picW
 
 	vf, value := p.fit(monoBold, value, h*0.36, h*0.16, maxW)
 	p.text(value, x+pad, y+h*0.57, vf, whiteColor, 0)
-	sf, sub := p.fit(mono, sub, h*0.15, h*0.1, maxW)
+	sf, sub := p.fit(mono, sub, h*0.15, h*0.1, w-2*pad)
 	p.text(sub, x+pad, y+h*0.83, sf, greyColor, 0)
 }
 
@@ -347,17 +355,22 @@ func drawOtherTile(p *painter, l layout, x, y, w float64, r stats.Result) {
 	items := []struct {
 		n       int
 		caption string
+		pic     sprite
 	}{
-		{r.Apologies, "AI apologies"},
-		{r.Thanks, "thank-yous"},
-		{r.AllCaps, "ALL CAPS"},
+		{r.Apologies, "AI apologies", sorrySprite()},
+		{r.Thanks, "thank-yous", thanksSprite()},
+		{r.AllCaps, "ALL CAPS", capsSprite()},
 	}
 	colW := (w - 2*pad) / float64(len(items))
 	for i, it := range items {
 		cx := x + pad + float64(i)*colW
+		// The picture stands before the number, so it reads as one pair.
+		px := it.pic.scale(colW*0.16, h*0.3)
+		picW := p.drawSprite(it.pic, cx+float64(it.pic.cols())*px, y+h*0.42, px)
 		num := comma(it.n)
-		nf, num := p.fit(monoBold, num, h*0.36, h*0.16, colW-pad*0.5)
-		p.text(num, cx, y+h*0.57, nf, whiteColor, 0)
+		nx := cx + picW + pad*0.5
+		nf, num := p.fit(monoBold, num, h*0.36, h*0.16, colW-picW-pad*1.2)
+		p.text(num, nx, y+h*0.57, nf, whiteColor, 0)
 		cf, caption := p.fit(mono, it.caption, h*0.15, h*0.1, colW-pad*0.5)
 		p.text(caption, cx, y+h*0.83, cf, greyColor, 0)
 	}
