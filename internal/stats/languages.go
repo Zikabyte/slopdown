@@ -86,3 +86,18 @@ func TopLanguage(c LanguageCounts) (name string, share float64) {
 	}
 	return name, float64(best) / float64(total)
 }
+
+// Languages lists every language slopdown knows, sorted by name. The debug
+// logo view uses it to check that each language has a logo.
+func Languages() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, lang := range languageByExt {
+		if !seen[lang] {
+			seen[lang] = true
+			out = append(out, lang)
+		}
+	}
+	sort.Strings(out)
+	return out
+}

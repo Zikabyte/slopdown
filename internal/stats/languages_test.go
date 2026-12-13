@@ -61,3 +61,15 @@ func TestTopLanguage(t *testing.T) {
 		})
 	}
 }
+
+func TestLanguagesIsSortedAndUnique(t *testing.T) {
+	got := Languages()
+	if len(got) < 30 {
+		t.Fatalf("only %d languages", len(got))
+	}
+	for i := 1; i < len(got); i++ {
+		if got[i-1] >= got[i] {
+			t.Fatalf("not sorted and unique at %q, %q", got[i-1], got[i])
+		}
+	}
+}
