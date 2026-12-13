@@ -70,6 +70,9 @@ func testDatasets() map[string]Data {
 			{Name: "some-unknown-model", Share: 0.0005},
 		},
 		Assistants: 9999999, TopLanguage: "Brainfuck", LanguageShare: 1, LanguageEdits: 1234567,
+		TopLanguages: []stats.LanguageShare{
+			{Name: "Brainfuck", Share: 0.9999}, {Name: "Jupyter Notebook With A Very Long Name", Share: 0.00005}, {Name: "R", Share: 0.00005},
+		},
 		TopWords: []stats.WordCount{
 			{Word: "internationalization", Count: 99999}, {Word: "refactoringeverything", Count: 5000}, {Word: "x", Count: 1},
 		},
@@ -88,8 +91,9 @@ func testDatasets() map[string]Data {
 		FavoriteModel: "claude-sonnet-5", ModelShare: 0.75,
 		TopModels:  []stats.ModelShare{{Name: "claude-sonnet-5", Share: 0.75}},
 		Assistants: 6000, TopLanguage: "Dart", LanguageShare: 0.48, LanguageEdits: 1047,
-		TopWords: []stats.WordCount{{Word: "analyze", Count: 234}, {Word: "provider", Count: 193}},
-		Sessions: 20, LateNightSessions: 3, BusiestHour: 10,
+		TopLanguages: []stats.LanguageShare{{Name: "Dart", Share: 0.48}, {Name: "Python", Share: 0.51}},
+		TopWords:     []stats.WordCount{{Word: "analyze", Count: 234}, {Word: "provider", Count: 193}},
+		Sessions:     20, LateNightSessions: 3, BusiestHour: 10,
 		Apologies: 5, AllCaps: 15, LongestStreak: 6, ShortPrompts: 40,
 	}
 	typical.HourPrompts[10] = 60
@@ -195,6 +199,36 @@ func TestGoldenFrames(t *testing.T) {
 				t.Errorf("%s changed; review it and run go test ./internal/ui -update", path)
 			}
 		}
+	}
+}
+
+// Slide 4 shows the runners-up when the terminal is tall enough and keeps just
+// the winner on a short one or when there is only one language.
+func TestLanguageSlideShowsTheRunnersUp(t *testing.T) {
+	slides := Deck()
+	idx := -1
+	for i, sl := range slides {
+		if sl.Name() == "language" {
+			idx = i
+		}
+	}
+	if idx < 0 {
+		t.Fatal("no language slide in the deck")
+	}
+	d := testData()
+	tall := Plain(RenderFrame(slides, d, idx, 80, 24, 1))
+	for _, want := range []string{"#2", "#3", "Go", "Python", "31% of edits", "14% of edits"} {
+		if !strings.Contains(tall, want) {
+			t.Errorf("80x24: missing %q", want)
+		}
+	}
+	short := Plain(RenderFrame(slides, d, idx, 80, 16, 1))
+	if strings.Contains(short, "#2") {
+		t.Error("80x16: the runners-up should be dropped on a short terminal")
+	}
+	d.Result.TopLanguages = d.Result.TopLanguages[:1]
+	if alone := Plain(RenderFrame(slides, d, idx, 80, 24, 1)); strings.Contains(alone, "#2") {
+		t.Error("one language: there is no runner-up to show")
 	}
 }
 
