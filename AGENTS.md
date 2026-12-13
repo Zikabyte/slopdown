@@ -127,6 +127,8 @@ Notes:
 - The "full" values are first guesses. Tune them against real logs at milestone 3. Weights and thresholds live in one config struct.
 - The finale shows the score, the title, and two or three of the strongest components in plain words (for example "Late-night sessions: 22%"), so the number is never a mystery. The score is a joke and is never presented as science.
 - The AI's apology count stays on the misc slide and is not part of the score.
+- **[CALL]** Only sessions with at least one prompt count toward the Late night share. A session starts at its first event. The title bands are [from, next from): 0-19, 20-39, 40-59, 60-79, 80-100, because the table above overlaps at the edges.
+- Weights and thresholds live in `stats.SlopConfig` (`DefaultSlopConfig`). The values are still the first guesses above.
 
 **Titles.** Neutral on purpose, with no shared theme. Each has a one-line description shown under it. Chosen by the owner.
 
@@ -144,6 +146,7 @@ Notes:
 - Formula: `prompt count x water per prompt`. Default water per prompt: **0.26 mL**, Google's published figure for a median Gemini text prompt. **[CALL]** Chosen because it is the only figure published by a vendor, so it is the most defensible default. Caveats to keep in the README: it covers data-center cooling only, critics say it omits indirect water from electricity, and an earlier academic estimate was about 50 mL per prompt (roughly 200x higher).
 - Agent coding sessions are heavier than a median text prompt, so the number is crude by nature. Make the constant overridable with `--water-per-prompt <mL>` so users can plug in a higher estimate.
 - Convert large values to friendly units (glass, bottle, jerrycan, kiddie pool) as a secondary line. Unit table lives in code, easy to extend.
+- **[CALL]** Unit sizes in `internal/water`: glass 250 mL, bottle 500 mL, jerrycan 20 L, kiddie pool 300 L. `--water-per-prompt` must be above 0.
 - What counts as "a prompt": user messages (low count, simple)
 - **[OPEN]** Re-check the figures before launch; sources may update.
 
@@ -153,6 +156,9 @@ Notes:
 - **Activity heatmap:** one cell per calendar day of the selected year, in the user's local time zone, shaded by number of prompts. Renders as colored blocks with Lip Gloss; seven rows (weekdays) by about 53 columns (weeks). Must still be readable in a narrow terminal (fallback: show by month).
 - **Top programming language:** map the file extension of every file the agent edited or wrote to a language name (`.go` -> Go, `.py` -> Python, ...). Only the language name and percentage are shown. File names and paths are never shown. Extension map lives in one file and is easy to extend. Needs verification against the real log format.
 - **Most-used word in prompts:** single word only. Lowercase, letters only, at least 3 characters, stopwords removed (English and Indonesian lists), no words that look like identifiers or secrets. Computed in memory; only the winning word and its count leave the aggregation step.
+- Top language, decided by the owner: only programming languages count (code plus HTML/CSS). Markdown, TXT, JSON, YAML and SVG are ignored. The parser keeps the lowercase extension only, never the path. Claude Code: `Edit`, `Write`, `MultiEdit`, `NotebookEdit` calls. Codex: the `*** Add File:` and `*** Update File:` headers of the patch passed to the `exec` tool.
+- **[CALL]** Hours: every event of a session counts, tool calls too, and timestamps are sorted per session before gaps are measured. Sessions of two agents running at the same time add up.
+- **[CALL]** Most-used word: a whitespace-separated chunk is dropped as a whole when anything but letters is left after trimming punctuation at its edges (digits, `_`, `/`, `.`, quotes), or when it has mixed capitals (camelCase). Fenced code, inline code and links are removed first. The count is the number of occurrences, so one long pasted prompt can weigh a lot.
 
 ### 4.5 Slide 8: Other stats from your year
 
@@ -162,6 +168,8 @@ One slide, four plain lines, each with a short joke underneath:
 2. **Times you said thank you**: user messages matching a thanks list. include Indonesian ("makasih", "terima kasih") as well as English.
 3. **Times you typed in ALL CAPS**: user messages that are mostly uppercase letters. Definition at least 8 letters and at least 70% uppercase. Code blocks and pasted logs are ignored.
 4. **Your longest streak**: most consecutive calendar days (local time) with at least one session, shown as "N days".
+
+**[CALL]** The streak counts days with at least one prompt (the same as an active day), not any session. ALL CAPS ignores messages of 40 or more lines. A prompt with no words (a pasted screenshot) counts as a short prompt.
 
 All text matchers live in one file (`internal/stats/matchers.go`) as plain lists so they are easy to edit and test.
 
@@ -176,6 +184,7 @@ Output, all counts, dates, names and folder paths, never message text:
 - Slide readiness: for each slide, whether the data it needs was found (timestamps, model names, file-edit calls for the top language, and so on). This answers the open question of whether the real logs contain what the slides need.
 - Time taken to discover and parse.
 - Respects `--agent` and `--year`.
+- `--file <path>` parses one log file (needs `--agent claude` or `codex`). `--show-top-word` also prints the most-used word; without it only its count is shown.
 
 A "prompt" is a message you typed, not a tool result or a system message.
 
@@ -202,6 +211,8 @@ Notes:
 - Log lines can be very long. Increase the `bufio.Scanner` buffer (or use `bufio.Reader`).
 - Antigravity layout moved between versions, and some installs have empty `brain/` folders. The parser must tolerate missing data. Skip protobuf for now.
 - `slopdown doctor` exists mostly to make these differences visible.
+- Claude Code: an assistant message is split over several lines (one per content block) that share `message.id`. IDE extensions wrap prompts in context blocks (`<ide_opened_file>`, `<system-reminder>`, ...), which the parser strips (`internal/parser/clean.go`). Subagent transcripts have `isSidechain: true` and are dropped.
+- Codex: the model is announced by `turn_context` records, not on messages. Prompts are `response_item` messages with role `user`. Sessions started by another agent have `source.subagent` and are skipped.
 
 ## 6. Architecture
 
