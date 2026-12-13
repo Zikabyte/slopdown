@@ -177,7 +177,7 @@ func writeDebugRecap(w io.Writer, r stats.Result, opts options, showWord bool) {
 
 	fmt.Fprintf(w, "1 hours spent:       %.1f h\n", r.Hours)
 
-	period := stats.PeriodDays(r.Year, time.Now().In(time.Local))
+	period := stats.PeriodDays(r, time.Now().In(time.Local))
 	fmt.Fprintf(w, "2 active days:       %d of %d days, %s prompts\n", r.ActiveDays, period, formatInt(r.Prompts))
 
 	if r.FavoriteModel != "" {

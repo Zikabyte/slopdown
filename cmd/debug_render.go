@@ -49,7 +49,7 @@ func runDebugRender(c *cobra.Command, args []string) error {
 		return fmt.Errorf("--slide %d: there are %d slides", n, len(slides))
 	}
 	res := demo.Result(opts.Year)
-	data := ui.NewData(res, stats.DefaultSlopConfig(), opts.WaterPerPrompt, stats.PeriodDays(res.Year, time.Now()))
+	data := ui.NewData(res, stats.DefaultSlopConfig(), opts.WaterPerPrompt, stats.PeriodDays(res, time.Now()))
 	data.Demo = true
 	data.Agents = demoAgents(res)
 	out := ui.RenderFrame(slides, data, n-1, w, h, t)

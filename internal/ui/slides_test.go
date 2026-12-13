@@ -20,7 +20,7 @@ var update = flag.Bool("update", false, "rewrite the golden frames in testdata")
 // the Slop Index does not drift from day to day.
 func testData() Data {
 	r := demo.Result(2026)
-	period := stats.PeriodDays(2026, time.Date(2026, time.December, 13, 12, 0, 0, 0, time.UTC))
+	period := stats.PeriodDays(r, time.Date(2026, time.December, 13, 12, 0, 0, 0, time.UTC))
 	d := NewData(r, stats.DefaultSlopConfig(), water.DefaultMLPerPrompt, period)
 	d.Demo = true
 	d.Agents = []AgentStatus{{ID: "claude", Name: "Claude Code", Prompts: 930}, {ID: "codex", Name: "Codex", Prompts: 399}}
@@ -47,10 +47,10 @@ func days(year, step, n int) []int {
 // user. All are synthetic.
 func testDatasets() map[string]Data {
 	cfg := stats.DefaultSlopConfig()
-	period := stats.PeriodDays(2026, time.Date(2026, time.December, 13, 12, 0, 0, 0, time.UTC))
+	today := time.Date(2026, time.December, 13, 12, 0, 0, 0, time.UTC)
 	both := []AgentStatus{{ID: "claude", Name: "Claude Code", Prompts: 1}, {ID: "codex", Name: "Codex"}}
 
-	empty := NewData(stats.Result{Year: 2026, BusiestHour: -1}, cfg, water.DefaultMLPerPrompt, period)
+	empty := NewData(stats.Result{Year: 2026, BusiestHour: -1}, cfg, water.DefaultMLPerPrompt, 347)
 	empty.Agents = []AgentStatus{{ID: "claude", Name: "Claude Code"}, {ID: "codex", Name: "Codex"}}
 
 	tiny := stats.Result{
@@ -58,7 +58,7 @@ func testDatasets() map[string]Data {
 		FavoriteModel: "model-x", ModelShare: 1, TopModels: []stats.ModelShare{{Name: "model-x", Share: 1}},
 		Assistants: 1, Sessions: 1, BusiestHour: -1, LongestStreak: 1,
 	}
-	tinyData := NewData(tiny, cfg, water.DefaultMLPerPrompt, period)
+	tinyData := NewData(tiny, cfg, water.DefaultMLPerPrompt, stats.PeriodDays(tiny, today))
 	tinyData.Agents = both
 
 	extreme := stats.Result{
@@ -79,7 +79,7 @@ func testDatasets() map[string]Data {
 	for h := range extreme.HourPrompts {
 		extreme.HourPrompts[h] = 1000 * (h + 1)
 	}
-	extremeData := NewData(extreme, cfg, 50, stats.PeriodDays(2024, time.Date(2026, time.December, 13, 0, 0, 0, 0, time.UTC)))
+	extremeData := NewData(extreme, cfg, 50, stats.PeriodDays(extreme, today))
 	extremeData.Agents = both
 	extremeData.Agents[0].Prompts = 999999
 
@@ -94,7 +94,7 @@ func testDatasets() map[string]Data {
 	}
 	typical.HourPrompts[10] = 60
 	typical.HourPrompts[14] = 20
-	typicalData := NewData(typical, cfg, water.DefaultMLPerPrompt, period)
+	typicalData := NewData(typical, cfg, water.DefaultMLPerPrompt, stats.PeriodDays(typical, today))
 	typicalData.Agents = []AgentStatus{{ID: "claude", Name: "Claude Code", Prompts: 420}, {ID: "codex", Name: "Codex", Prompts: 70}}
 
 	return map[string]Data{

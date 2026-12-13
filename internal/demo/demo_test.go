@@ -65,7 +65,7 @@ func TestResultIsDeterministic(t *testing.T) {
 // edge one.
 func TestResultScoresAsAVibeaholic(t *testing.T) {
 	r := Result(2026)
-	slop := stats.DefaultSlopConfig().Score(r, stats.PeriodDays(2026, time.Date(2026, time.December, 13, 12, 0, 0, 0, time.UTC)))
+	slop := stats.DefaultSlopConfig().Score(r, stats.PeriodDays(r, time.Date(2026, time.December, 13, 12, 0, 0, 0, time.UTC)))
 	if slop.Score < 60 || slop.Score > 79 {
 		t.Errorf("demo score = %d (%s), want a Vibeaholic between 60 and 79: %+v", slop.Score, slop.Title, slop.Components)
 	}

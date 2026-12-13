@@ -63,16 +63,26 @@ type Slop struct {
 }
 
 // PeriodDays is the number of days the Consistency component divides by:
-// the whole year for a past year, and only the days so far (today included)
-// for the current one. now must already be in the user's time zone.
-func PeriodDays(year int, now time.Time) int {
-	switch {
-	case year < now.Year():
-		return daysInYear(year)
-	case year == now.Year():
-		return now.YearDay()
+// the days from your first prompt of the year until the end of the period
+// (the end of a past year, or today for the current one). Counting from the
+// first prompt keeps a late starter from being scored as inconsistent for
+// months when no log existed yet. now must already be in the user's time zone.
+func PeriodDays(r Result, now time.Time) int {
+	end := daysInYear(r.Year)
+	if r.Year == now.Year() {
+		end = now.YearDay()
 	}
-	return daysInYear(year)
+	first := 0
+	for i, n := range r.DayPrompts {
+		if n > 0 {
+			first = i
+			break
+		}
+	}
+	if days := end - first; days > 1 {
+		return days
+	}
+	return 1
 }
 
 // Score computes the Slop Index from a finished Result. periodDays comes

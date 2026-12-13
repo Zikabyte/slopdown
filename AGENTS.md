@@ -121,7 +121,7 @@ Each component is its raw value divided by its "full" value, clamped to the rang
 | Component        | What it measures                                                                             | Weight | Counts as 1.0 at **[CALL]** |
 | ---------------- | -------------------------------------------------------------------------------------------- | ------ | --------------------------- |
 | I, Intensity     | average hours spent with AI per active day                                                   | 30     | 4 hours or more             |
-| C, Consistency   | active days divided by days in the selected year (for the current year, days elapsed so far) | 30     | 35% of days or more         |
+| C, Consistency   | active days divided by days since your first prompt of the year (to the end of the year, or today for the current year) | 30     | 35% of days or more         |
 | P, Short prompts | share of your prompts shorter than 4 words                                                   | 30     | 20% or more                 |
 | L, Late night    | share of sessions that start between 00:00 and 04:59 local time                              | 10     | 20% or more                 |
 
@@ -132,6 +132,7 @@ Notes:
 - The finale shows the score, the title, and two or three of the strongest components in plain words (for example "Late-night sessions: 22%"), so the number is never a mystery. The score is a joke and is never presented as science. **[CALL]** The owner decided on 2026-12-13 that the finale does not print a "parody, not science" line: everyone knows it is unserious. The water slide keeps its "rough estimate, not science" note.
 - The AI's apology count stays on the misc slide and is not part of the score.
 - **[CALL]** Only sessions with at least one prompt count toward the Late night share. A session starts at its first event. The title bands are [from, next from): 0-19, 20-39, 40-59, 60-79, 80-100, because the table above overlaps at the edges.
+- **[CALL]** Decided by the owner on 2026-12-13: Consistency counts from the first prompt of the year, not from 1 January, so a late starter (or logs that only begin mid-year) is not scored as inconsistent for months with no data. `stats.PeriodDays(Result, now)` does the counting.
 - Weights and thresholds live in `stats.SlopConfig` (`DefaultSlopConfig`). The table above holds the tuned values. The first guesses (6 h, 60%, 40%, 30%) were too high: a heavy user scored as a light one (26, "Side-Prompter"), so they were lowered on 2026-12-13.
 
 **Titles.** Neutral on purpose, with no shared theme. Each has a one-line description shown under it. Chosen by the owner.

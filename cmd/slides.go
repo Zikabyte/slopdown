@@ -51,7 +51,7 @@ func runSlides(c *cobra.Command, args []string) error {
 		}
 	}
 
-	period := stats.PeriodDays(res.Year, time.Now().In(time.Local))
+	period := stats.PeriodDays(res, time.Now().In(time.Local))
 	data := ui.NewData(res, stats.DefaultSlopConfig(), opts.WaterPerPrompt, period)
 	data.Agents = agents
 	data.Demo = useDemo
