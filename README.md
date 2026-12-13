@@ -26,6 +26,9 @@ Pick your platform. Manual installs use the binaries on the
 
 #### Package manager (Winget/Scoop)
 
+Needs [winget](https://learn.microsoft.com/windows/package-manager/winget/) (included in current Windows) or
+[Scoop](https://scoop.sh) installed.
+
 ```powershell
 # winget
 winget install Zikabyte.slopdown
@@ -47,6 +50,8 @@ Download `slopdown_<version>_windows_amd64.zip` (or `arm64`) and unzip it. Put `
 ### macOS
 
 #### Package manager (Homebrew)
+
+Needs [Homebrew](https://brew.sh) installed.
 
 ```sh
 brew install zikabyte/tap/slopdown
