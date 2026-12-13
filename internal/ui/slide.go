@@ -30,6 +30,7 @@ func Deck() []Slide {
 		welcomeSlide{},
 		hoursSlide{},
 		heatmapSlide{},
+		podiumSlide{},
 	}
 }
 
