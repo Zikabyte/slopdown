@@ -27,6 +27,14 @@ type Recap struct {
 	assistants int
 	models     ModelCounts
 	languages  LanguageCounts
+
+	// Text counters. They are updated from message text and the text is then
+	// forgotten; only these numbers and the WordCounter's winner remain.
+	shortPrompts int
+	apologies    int
+	thanks       int
+	allCaps      int
+	words        *WordCounter
 }
 
 type session struct {
@@ -47,6 +55,7 @@ func NewRecap(year int, loc *time.Location) *Recap {
 		dayPrompts: make([]int, daysInYear(year)),
 		models:     ModelCounts{},
 		languages:  LanguageCounts{},
+		words:      NewWordCounter(),
 	}
 }
 
@@ -80,10 +89,23 @@ func (r *Recap) Add(e parser.Event) {
 		r.prompts++
 		r.dayPrompts[t.YearDay()-1]++
 		r.hourPrompts[t.Hour()]++
+		if IsShortPrompt(e.Text) {
+			r.shortPrompts++
+		}
+		if IsThanks(e.Text) {
+			r.thanks++
+		}
+		if IsAllCaps(e.Text) {
+			r.allCaps++
+		}
+		r.words.Add(e.Text)
 	case parser.RoleAssistant:
 		r.assistants++
 		if e.Model != "" {
 			r.models[e.Model]++
+		}
+		if IsApology(e.Text) {
+			r.apologies++
 		}
 	}
 }
@@ -117,8 +139,20 @@ type Result struct {
 	HourPrompts       [24]int
 	BusiestHour       int // hour with the most prompts, -1 when there are none
 
-	// Slide 8: the longest run of days in a row with at least one prompt.
+	// Slide 6: the single most-used word in prompts.
+	TopWord      string
+	TopWordCount int
+
+	// Slide 8: other stats. Apologies counts assistant messages; the rest
+	// count your prompts. LongestStreak is the longest run of days in a row
+	// with at least one prompt.
+	Apologies     int
+	Thanks        int
+	AllCaps       int
 	LongestStreak int
+
+	// For the Slop Index: prompts with fewer than four words.
+	ShortPrompts int
 }
 
 // Result computes the numbers. It can be called more than once.
@@ -172,6 +206,12 @@ func (r *Recap) Result() Result {
 			best, res.BusiestHour = n, hour
 		}
 	}
+
+	res.ShortPrompts = r.shortPrompts
+	res.Apologies = r.apologies
+	res.Thanks = r.thanks
+	res.AllCaps = r.allCaps
+	res.TopWord, res.TopWordCount = r.words.Top()
 
 	res.FavoriteModel, res.ModelShare = FavoriteModel(r.models)
 	res.TopLanguage, res.LanguageShare = TopLanguage(r.languages)

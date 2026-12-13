@@ -194,3 +194,50 @@ func TestRecapResultCanBeCalledTwice(t *testing.T) {
 		t.Errorf("hours differ between calls: %v vs %v", a.Hours, b.Hours)
 	}
 }
+
+func TestRecapTextCounters(t *testing.T) {
+	r := NewRecap(2026, jakarta)
+	user := func(text string) {
+		e := ev(parser.RoleUser, "s", local(1, 12, 0))
+		e.Text = text
+		r.Add(e)
+	}
+	assistant := func(text string) {
+		e := ev(parser.RoleAssistant, "s", local(1, 12, 1))
+		e.Model, e.Text = "model-a", text
+		r.Add(e)
+	}
+	user("fix it")                        // short
+	user("thanks, now fix the login")     // thanks
+	user("WHY IS THIS STILL BROKEN")      // caps
+	user("makasih! tolong fix the bug")   // thanks
+	user("")                              // short (image only)
+	assistant("Sorry, sorry, my mistake") // one apologizing message
+	assistant("Done.")
+	assistant("I apologize for that.")
+
+	res := r.Result()
+	if res.Prompts != 5 || res.ShortPrompts != 2 || res.Thanks != 2 || res.AllCaps != 1 {
+		t.Errorf("prompts=%d short=%d thanks=%d caps=%d, want 5, 2, 2, 1", res.Prompts, res.ShortPrompts, res.Thanks, res.AllCaps)
+	}
+	if res.Apologies != 2 {
+		t.Errorf("Apologies = %d, want 2 (messages, not occurrences)", res.Apologies)
+	}
+	if res.TopWord != "fix" || res.TopWordCount != 3 {
+		t.Errorf("top word = %q x%d, want fix x3", res.TopWord, res.TopWordCount)
+	}
+}
+
+func TestRecapTextOfOtherRolesIsIgnored(t *testing.T) {
+	r := NewRecap(2026, jakarta)
+	a := ev(parser.RoleAssistant, "s", local(1, 12, 0))
+	a.Model, a.Text = "m", "thanks THANKS thanks"
+	r.Add(a)
+	tool := ev(parser.RoleTool, "s", local(1, 12, 1))
+	tool.Text = "sorry"
+	r.Add(tool)
+	res := r.Result()
+	if res.Thanks != 0 || res.Apologies != 0 || res.TopWord != "" {
+		t.Errorf("text of non-user events leaked into prompt counters: %+v", res)
+	}
+}
