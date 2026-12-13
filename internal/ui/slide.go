@@ -29,6 +29,7 @@ func Deck() []Slide {
 	return []Slide{
 		welcomeSlide{},
 		hoursSlide{},
+		heatmapSlide{},
 	}
 }
 
