@@ -26,9 +26,10 @@ var welcomePalette = Palette{
 }
 
 var (
-	welcomeHead  = hex("#E6FFEA") // the bright head of a rain drop
-	welcomeLight = hex("#7CFF9C")
-	welcomeNo    = hex("#FF5C6C")
+	welcomeHead   = hex("#E6FFEA") // the bright head of a rain drop
+	welcomeLight  = hex("#7CFF9C")
+	welcomeNo     = hex("#FF5C6C")
+	welcomeShadow = hex("#0B6B24")
 )
 
 func (welcomeSlide) Name() string            { return "welcome" }
@@ -47,7 +48,15 @@ const (
 	wCardStart   = 0.84 // first agent card starts
 	wCardStep    = 0.05 // gap between agent cards
 	wCardSpinner = 0.05 // how long a card spins before its result
-	welcomeRows  = 19   // height of the finished layout
+)
+
+// Heights of the finished layout: wordmark with shadow, slogan, two lines of
+// explanation, year, the agent box and the hint.
+const (
+	wordH        = digitH + 1
+	boxH         = 5
+	welcomeFixed = wordH + 1 + 2 + 1 + boxH + 1
+	welcomeGaps  = 5
 )
 
 var bootLog = []string{
@@ -77,33 +86,41 @@ func (welcomeSlide) Body(f Frame) string {
 		return c.render(p)
 	}
 
-	top := max(0, (f.H-welcomeRows)/2)
-	y := top
+	// The finished layout needs 16 rows plus up to five gaps. On a short
+	// terminal the less important gaps go first.
+	budget := min(welcomeGaps, max(0, f.H-welcomeFixed))
+	gap := func(i int) int {
+		if budget > i {
+			return 1
+		}
+		return 0
+	}
+	y := max(0, (f.H-welcomeFixed-budget)/2)
+
 	drawWordmark(c, p, t, y)
-	y += digitH + 1
+	y += wordH + gap(0)
 
 	// Slogan, typed in place so it does not drift.
 	slogan := []rune(welcomeSlogan)
 	n := int(clamp01((t-wDecodeEnd)/(wSloganEnd-wDecodeEnd)) * float64(len(slogan)))
 	c.text((f.W-len(slogan))/2, y, string(slogan[:n]), p.Accent, true)
-	y += 2
+	y += 1 + gap(3)
 
 	if t >= wSloganEnd {
 		c.centered(y, welcomeLine1, p.FG, false)
 		c.centered(y+1, welcomeLine2, p.Dim, false)
-		c.centered(y+3, yearBadge(f.Data), welcomeLight, true)
 	}
-	y += 5
+	y += 2 + gap(4)
+
+	if t >= wSloganEnd {
+		c.centered(y, yearBadge(f.Data), welcomeLight, true)
+	}
+	y += 1 + gap(1)
 
 	if t >= wListHead {
-		head := "Detected on this machine"
-		if f.Data.Demo {
-			head = "Sample agents"
-		}
-		c.centered(y, head, p.Dim, false)
+		drawAgentBox(c, p, f, y)
 	}
-	drawCards(c, p, f, y+1)
-	y += 1 + 3 + 1
+	y += boxH + gap(2)
 
 	if t >= 1 {
 		c.centered(y, "press → to start", p.Dim, false)
@@ -152,26 +169,34 @@ func drawBootLog(c *canvas, p Palette, t float64) {
 	}
 }
 
-// drawWordmark decodes SLOPDOWN out of noise from left to right.
+// drawWordmark decodes SLOPDOWN out of noise from left to right. Letters get
+// a vertical gradient and a dark drop shadow one cell down and to the right.
 func drawWordmark(c *canvas, p Palette, t float64, y int) {
 	rows := wordRows("SLOPDOWN")
 	width := len([]rune(rows[0]))
-	x0 := (c.w - width) / 2
-	colors := gradient(width, hex("#00C62E"), welcomeLight)
+	x0 := (c.w - width - 1) / 2 // one more column for the shadow
+	colors := gradient(digitH, hex("#B6FFC4"), hex("#00C62E"))
 	frame := int(t * 40)
 	span := (wDecodeEnd - wLogEnd) * 0.8
+	grid := make([][]rune, digitH)
 	for r := range rows {
-		for col, ch := range []rune(rows[r]) {
-			if ch == ' ' {
-				continue
+		grid[r] = []rune(rows[r])
+	}
+	filled := func(r, col int) bool {
+		return r >= 0 && r < digitH && col >= 0 && col < width && grid[r][col] != ' '
+	}
+	for r := 0; r < wordH; r++ {
+		for col := 0; col <= width; col++ {
+			resolved := t >= wLogEnd+float64(col)/float64(width+1)*span+(wDecodeEnd-wLogEnd)*0.2
+			switch {
+			case filled(r, col) && resolved:
+				c.set(x0+col, y+r, '█', colors[r], true)
+			case filled(r, col):
+				glyph := rune(rainGlyphs[hash(col, r, frame)%uint32(len(rainGlyphs))])
+				c.set(x0+col, y+r, glyph, p.Dim, false)
+			case resolved && filled(r-1, col-1):
+				c.set(x0+col, y+r, '░', welcomeShadow, false)
 			}
-			resolveAt := wLogEnd + float64(col)/float64(width)*span
-			if t >= resolveAt+(wDecodeEnd-wLogEnd)*0.2 {
-				c.set(x0+col, y+r, '█', colors[col], true)
-				continue
-			}
-			glyph := rune(rainGlyphs[hash(col, r, frame)%uint32(len(rainGlyphs))])
-			c.set(x0+col, y+r, glyph, p.Dim, false)
 		}
 	}
 }
@@ -183,13 +208,11 @@ func yearBadge(d Data) string {
 	return fmt.Sprintf("[ %d ]", d.Result.Year)
 }
 
-// drawCards draws one card per agent side by side: the icon, then a mark with
-// the name and the prompt count. Each card first spins, then shows its result.
-func drawCards(c *canvas, p Palette, f Frame, y int) {
+// drawAgentBox draws a framed list of the agents: one card per agent side by
+// side, each with its icon, a mark with the name and the prompt count. A card
+// first spins, then shows its result.
+func drawAgentBox(c *canvas, p Palette, f Frame, y int) {
 	agents := f.Data.Agents
-	if len(agents) == 0 {
-		return
-	}
 	type card struct {
 		name, line2 string
 		mark        rune
@@ -197,9 +220,9 @@ func drawCards(c *canvas, p Palette, f Frame, y int) {
 		textColor   color.Color
 		w           int
 	}
-	const gap = 6
+	const gap, pad = 4, 2
 	cards := make([]card, len(agents))
-	total := -gap
+	inner := -gap
 	for i, a := range agents {
 		cd := card{name: a.Name}
 		if a.Prompts > 0 {
@@ -207,26 +230,50 @@ func drawCards(c *canvas, p Palette, f Frame, y int) {
 		} else {
 			cd.mark, cd.markColor, cd.textColor, cd.line2 = '✗', welcomeNo, p.Dim, "not found"
 		}
-		cd.w = iconW + 2 + max(len([]rune(cd.name))+2, len([]rune(cd.line2))+2)
+		cd.w = iconW + 4 + max(len([]rune(cd.name)), len([]rune(cd.line2)))
 		cards[i] = cd
-		total += cd.w + gap
+		inner += cd.w + gap
 	}
-	x := (c.w - total) / 2
+
+	title := "Detected on this machine"
+	if f.Data.Demo {
+		title = "Sample agents"
+	}
+	boxW := max(inner, len([]rune(title))+3) + 2*pad + 2
+	bx := (c.w - boxW) / 2
+	c.text(bx, y, "╭─ ", p.Dim, false)
+	c.text(bx+3, y, title, p.FG, true)
+	line := " "
+	for i := 0; i < boxW-len([]rune(title))-5; i++ {
+		line += "─"
+	}
+	c.text(bx+3+len([]rune(title)), y, line+"╮", p.Dim, false)
+	for r := 1; r <= 3; r++ {
+		c.set(bx, y+r, '│', p.Dim, false)
+		c.set(bx+boxW-1, y+r, '│', p.Dim, false)
+	}
+	bottom := "╰"
+	for i := 0; i < boxW-2; i++ {
+		bottom += "─"
+	}
+	c.text(bx, y+4, bottom+"╯", p.Dim, false)
+
+	x := bx + 1 + pad + (boxW-2-2*pad-inner)/2
 	spinner := []rune(`|/-\`)
 	for i, cd := range cards {
 		start := wCardStart + float64(i)*wCardStep
 		if f.T >= start {
 			a := agents[i]
 			done := f.T >= start+wCardSpinner
-			c.drawIcon(x, y, a.ID, done && a.Prompts > 0, p.Dim)
+			c.drawIcon(x, y+1, a.ID, done && a.Prompts > 0, p.Dim)
 			tx := x + iconW + 2
 			if !done {
-				c.set(tx, y+1, spinner[int(f.T*40)%len(spinner)], p.Accent, false)
-				c.text(tx+2, y+1, cd.name, p.Dim, false)
+				c.set(tx, y+2, spinner[int(f.T*40)%len(spinner)], p.Accent, false)
+				c.text(tx+2, y+2, cd.name, p.Dim, false)
 			} else {
-				c.set(tx, y+1, cd.mark, cd.markColor, true)
-				c.text(tx+2, y+1, cd.name, cd.textColor, false)
-				c.text(tx+2, y+2, cd.line2, p.Dim, false)
+				c.set(tx, y+2, cd.mark, cd.markColor, true)
+				c.text(tx+2, y+2, cd.name, cd.textColor, false)
+				c.text(tx+2, y+3, cd.line2, p.Dim, false)
 			}
 		}
 		x += cd.w + gap

@@ -26,7 +26,7 @@ const iconW = 9
 
 var (
 	clawdColor = hex("#D97757")
-	codexColor = hex("#E6EDF3")
+	codexColor = hex("#6C82F5")
 )
 
 // drawIcon draws the icon for an agent id at (x, y). Agents that were not
@@ -47,12 +47,7 @@ func (c *canvas) drawIcon(x, y int, id string, found bool, dim color.Color) {
 			if ch == ' ' {
 				continue
 			}
-			col := fg
-			// The prompt in the Codex icon keeps the accent color.
-			if id == "codex" && found && (ch == '>' || ch == '_') {
-				col = welcomePalette.Accent
-			}
-			c.set(x+i, y+r, ch, col, false)
+			c.set(x+i, y+r, ch, fg, false)
 		}
 	}
 }

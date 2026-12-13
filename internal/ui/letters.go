@@ -1,14 +1,15 @@
 package ui
 
-// Block letters for the wordmark, five cells wide and five rows tall. Only
-// the letters of "SLOPDOWN" exist.
+// Block letters for the wordmark, five cells wide and five rows tall, with
+// the corners cut so they read softer than a plain grid. Only the letters of
+// "SLOPDOWN" exist.
 var letterFont = map[rune][digitH]string{
-	'S': {"█████", "█    ", "█████", "    █", "█████"},
+	'S': {" ████", "█    ", " ███ ", "    █", "████ "},
 	'L': {"█    ", "█    ", "█    ", "█    ", "█████"},
-	'O': {"█████", "█   █", "█   █", "█   █", "█████"},
-	'P': {"█████", "█   █", "█████", "█    ", "█    "},
+	'O': {" ███ ", "█   █", "█   █", "█   █", " ███ "},
+	'P': {"████ ", "█   █", "████ ", "█    ", "█    "},
 	'D': {"████ ", "█   █", "█   █", "█   █", "████ "},
-	'W': {"█   █", "█   █", "█ █ █", "██ ██", "█   █"},
+	'W': {"█   █", "█   █", "█ █ █", "█ █ █", " █ █ "},
 	'N': {"█   █", "██  █", "█ █ █", "█  ██", "█   █"},
 }
 
