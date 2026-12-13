@@ -77,7 +77,7 @@ func drawCard(p *painter, l layout, in Input) {
 	drawGauge(p, l, l.gaugeLeft(), y, score)
 	y += 20 * u
 	p.text("YOUR SLOP INDEX", gx, y+u*0.5+u*1.4, p.face(monoBold, u/0.6), accent, 0.5)
-	y += u*0.5 + 2*u + u
+	y += u*0.5 + 2*u + l.gapTitle*u
 
 	drawVerdict(p, l, gx, y, in.Slop, accent)
 
@@ -220,15 +220,16 @@ func drawGauge(p *painter, l layout, x, y float64, score int) {
 }
 
 // drawVerdict writes the title and its description under the gauge. The
-// title sits between brackets with a dark shadow, like a boot line.
+// title is in the heaviest weight, in the color of the score, with a dark
+// shadow.
 func drawVerdict(p *painter, l layout, cx, y float64, s stats.Slop, accent color.Color) {
 	u := l.u
-	text := "[ " + strings.ToUpper(s.Title) + " ]"
-	size := 3.3 * u
-	face, text := p.fit(monoBold, text, size, size*0.5, l.cw)
+	text := strings.ToUpper(s.Title)
+	size := 3.8 * u
+	face, text := p.fit(monoHeavy, text, size, size*0.5, l.cw)
 	p.text(text, cx+u*0.18, y+size*0.9+u*0.18, face, shadowColor, 0.5)
 	p.text(text, cx, y+size*0.9, face, accent, 0.5)
-	y += size + u*0.5
+	y += size + l.gapDesc*u
 
 	desc := p.face(mono, u/0.6)
 	p.dc.SetFontFace(desc)

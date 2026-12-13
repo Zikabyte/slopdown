@@ -16,6 +16,8 @@ var (
 	jetBrainsRegular []byte
 	//go:embed fonts/JetBrainsMono-Bold.ttf
 	jetBrainsBold []byte
+	//go:embed fonts/JetBrainsMono-ExtraBold.ttf
+	jetBrainsExtraBold []byte
 )
 
 // kind picks the weight of the font. The card is all monospace, like a
@@ -23,13 +25,14 @@ var (
 type kind int
 
 const (
-	mono     kind = iota // labels and small text
-	monoBold             // numbers, the title and the wordmark's prompt
+	mono      kind = iota // labels and small text
+	monoBold              // numbers and the prompt
+	monoHeavy             // the Slop Index title
 )
 
 // fontSet parses the fonts once per card and hands out faces by size.
 type fontSet struct {
-	fonts [2]*opentype.Font
+	fonts [3]*opentype.Font
 	faces map[faceKey]font.Face
 }
 
@@ -40,7 +43,7 @@ type faceKey struct {
 
 func newFontSet() (*fontSet, error) {
 	fs := &fontSet{faces: map[faceKey]font.Face{}}
-	for i, data := range [][]byte{jetBrainsRegular, jetBrainsBold} {
+	for i, data := range [][]byte{jetBrainsRegular, jetBrainsBold, jetBrainsExtraBold} {
 		f, err := opentype.Parse(data)
 		if err != nil {
 			return nil, fmt.Errorf("parse embedded font: %w", err)
