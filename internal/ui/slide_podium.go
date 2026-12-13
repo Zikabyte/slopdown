@@ -121,7 +121,7 @@ func drawStander(c *canvas, p Palette, x, top, w int, pl place, m *modelRow) {
 		c.text(x+(w-1)/2, top-2, "—", p.Dim, false)
 		return
 	}
-	c.drawIcon(x+(w-iconW)/2, top-5, modelFamily(m.id), true, p.Dim)
+	c.drawIcon(x+(w-iconW)/2, top-5, stats.ModelFamily(m.id), true, p.Dim)
 	name := stats.ModelTitle(m.id)
 	if r := []rune(name); len(r) > w {
 		name = string(r[:w])

@@ -73,3 +73,17 @@ func isDigits(s string) bool {
 func isVersion(s string) bool {
 	return s != "" && isDigits(strings.ReplaceAll(s, ".", ""))
 }
+
+// ModelFamily says which agent a model belongs to: "claude", "codex" for
+// OpenAI's models, or "" when it is not known. The slideshow and the share
+// card use it to pick an icon.
+func ModelFamily(id string) string {
+	id = strings.ToLower(id)
+	switch {
+	case strings.HasPrefix(id, "claude"):
+		return "claude"
+	case strings.HasPrefix(id, "gpt"), strings.Contains(id, "codex"):
+		return "codex"
+	}
+	return ""
+}
