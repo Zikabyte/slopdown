@@ -69,7 +69,7 @@ Constraints
 
 - Truecolor first, with graceful fallback to 256 and 16 colors. Respect `NO_COLOR`.
 - Must look right at 80x24 and adapt when the terminal is resized.
-- Animations are short, skippable with any key, and can be turned off. **[OPEN]** (flag name)
+- Animations are short, skippable with any key, and can be turned off with `--no-animation`. **[CALL]** Flag name chosen by the assistant.
 - The PNG share card uses the same visual language as the finale.
 
 Visual identity sketches:
@@ -87,6 +87,8 @@ Visual identity sketches:
 | 9   | Your Slop Index               | Most dramatic slide: a gauge that fills to the score, then the title is revealed  |
 
 Slides appear in this order. **The Slop Index is always the last slide (the finale).**
+
+**Welcome slide.** Before slide 1 there is a welcome screen (not one of the nine recap slides, and not on the share card): the SLOPDOWN wordmark, the slogan "Your vibe coding year, unwrapped.", a two-line explanation, the year, and a checklist of the agents that were looked for. Per agent it shows a check and the prompt count for the year, or a cross and "not found" when no prompts exist. Only counts are shown. **[CALL]** "Detected" means prompts found in the selected year, not just a log folder. With `--demo` it says demo data.
 
 | #   | On-screen label                      | Shown as                                                       | Data needed                                     | MVP |
 | --- | ------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------- | --- |
