@@ -61,7 +61,7 @@ func (nightSlide) Body(f Frame) string {
 
 	// The moon rises from the bottom of the sky.
 	rise := int((1 - ease(clamp01(f.T/0.4))) * float64(moonPx/2))
-	blitPixels(c, mx, skyTop+rise, moonPx, moonPx, (nightSkyRows-rise)*2, func(px, py int) color.Color {
+	blitPixels(c, mx, skyTop+rise, moonPx, moonPx, (nightSkyRows-rise)*2, nil, func(px, py int) color.Color {
 		x, y := float64(px)+0.5, float64(py)+0.5
 		inMoon := math.Hypot(x-6, y-6) <= 5.6
 		bite := math.Hypot(x-8.4, y-4.2) <= 4.6

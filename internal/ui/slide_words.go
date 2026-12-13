@@ -125,7 +125,7 @@ func drawGiant(c *canvas, p Palette, w stats.WordCount, f Frame, y int) {
 	}
 	rows := 4 * scale
 	top := y + (wordsGiantRows-rows)/2
-	blitPixels(c, x0, top, wordW, 8*scale, 8*scale, func(px, py int) color.Color {
+	blitPixels(c, x0, top, wordW, 8*scale, 8*scale, wordsShadow, func(px, py int) color.Color {
 		switch {
 		case lit(px, py):
 			return p.Accent

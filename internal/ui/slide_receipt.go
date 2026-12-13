@@ -117,7 +117,16 @@ func (receiptSlide) Body(f Frame) string {
 		row(line+1, "  "+it.joke, "", p.Dim, p.Dim, false)
 	}
 	rule(10)
-	row(11, "TOTAL  apologies + thank-yous + ALL CAPS", comma(when(11, total)), p.FG, p.Accent, true)
+	// The total says what it adds up, if the amount leaves room for it.
+	totalQty := comma(when(11, total))
+	totalLabel := "TOTAL"
+	for _, detail := range []string{"TOTAL  apologies + thank-yous + ALL CAPS", "TOTAL  apologies + thanks + CAPS", "TOTAL  without the streak"} {
+		if len([]rune(detail))+2+len([]rune(comma(total))) <= iw {
+			totalLabel = detail
+			break
+		}
+	}
+	row(11, totalLabel, totalQty, p.FG, p.Accent, true)
 	if 12 < printed {
 		drawBarcode(c, p, ix, top+1+12, iw)
 	}

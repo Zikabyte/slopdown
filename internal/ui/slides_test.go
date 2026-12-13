@@ -29,24 +29,99 @@ func testData() Data {
 
 var frameSizes = [][2]int{{80, 24}, {100, 30}, {120, 40}, {MinWidth, MinHeight}}
 
-// Every slide, at every animation step and size, must fill the frame exactly:
-// no line wider than the terminal and no missing lines.
+// days builds a DayPrompts slice for a year with n prompts on every step-th day.
+func days(year, step, n int) []int {
+	total := 365
+	if year%4 == 0 {
+		total = 366
+	}
+	out := make([]int, total)
+	for i := 0; i < total; i += step {
+		out[i] = n
+	}
+	return out
+}
+
+// testDatasets are the shapes of data the slides must survive: the demo, an
+// empty year, a tiny one, an extreme one and one shaped like a typical real
+// user. All are synthetic.
+func testDatasets() map[string]Data {
+	cfg := stats.DefaultSlopConfig()
+	period := stats.PeriodDays(2026, time.Date(2026, time.December, 13, 12, 0, 0, 0, time.UTC))
+	both := []AgentStatus{{ID: "claude", Name: "Claude Code", Prompts: 1}, {ID: "codex", Name: "Codex"}}
+
+	empty := NewData(stats.Result{Year: 2026, BusiestHour: -1}, cfg, water.DefaultMLPerPrompt, period)
+	empty.Agents = []AgentStatus{{ID: "claude", Name: "Claude Code"}, {ID: "codex", Name: "Codex"}}
+
+	tiny := stats.Result{
+		Year: 2026, Hours: 0.1, DayPrompts: days(2026, 1000, 1), Prompts: 1, ActiveDays: 1,
+		FavoriteModel: "model-x", ModelShare: 1, TopModels: []stats.ModelShare{{Name: "model-x", Share: 1}},
+		Assistants: 1, Sessions: 1, BusiestHour: -1, LongestStreak: 1,
+	}
+	tinyData := NewData(tiny, cfg, water.DefaultMLPerPrompt, period)
+	tinyData.Agents = both
+
+	extreme := stats.Result{
+		Year: 2024, Hours: 99999.9, DayPrompts: days(2024, 1, 4000), Prompts: 999999, ActiveDays: 366,
+		FavoriteModel: "claude-opus-4-1-20250805-experimental-with-a-very-long-name", ModelShare: 0.999,
+		TopModels: []stats.ModelShare{
+			{Name: "claude-opus-4-1-20250805-experimental-with-a-very-long-name", Share: 0.999},
+			{Name: "gpt-5.5-codex-max-preview", Share: 0.0005},
+			{Name: "some-unknown-model", Share: 0.0005},
+		},
+		Assistants: 9999999, TopLanguage: "Brainfuck", LanguageShare: 1, LanguageEdits: 1234567,
+		TopWords: []stats.WordCount{
+			{Word: "internationalization", Count: 99999}, {Word: "refactoringeverything", Count: 5000}, {Word: "x", Count: 1},
+		},
+		Sessions: 100, LateNightSessions: 100, BusiestHour: 3,
+		Apologies: 99999, Thanks: 99999, AllCaps: 99999, LongestStreak: 366, ShortPrompts: 999999,
+	}
+	for h := range extreme.HourPrompts {
+		extreme.HourPrompts[h] = 1000 * (h + 1)
+	}
+	extremeData := NewData(extreme, cfg, 50, stats.PeriodDays(2024, time.Date(2026, time.December, 13, 0, 0, 0, 0, time.UTC)))
+	extremeData.Agents = both
+	extremeData.Agents[0].Prompts = 999999
+
+	typical := stats.Result{
+		Year: 2026, Hours: 65.1, DayPrompts: days(2026, 11, 14), Prompts: 490, ActiveDays: 32,
+		FavoriteModel: "claude-sonnet-5", ModelShare: 0.75,
+		TopModels:  []stats.ModelShare{{Name: "claude-sonnet-5", Share: 0.75}},
+		Assistants: 6000, TopLanguage: "Dart", LanguageShare: 0.48, LanguageEdits: 1047,
+		TopWords: []stats.WordCount{{Word: "analyze", Count: 234}, {Word: "provider", Count: 193}},
+		Sessions: 20, LateNightSessions: 3, BusiestHour: 10,
+		Apologies: 5, AllCaps: 15, LongestStreak: 6, ShortPrompts: 40,
+	}
+	typical.HourPrompts[10] = 60
+	typical.HourPrompts[14] = 20
+	typicalData := NewData(typical, cfg, water.DefaultMLPerPrompt, period)
+	typicalData.Agents = []AgentStatus{{ID: "claude", Name: "Claude Code", Prompts: 420}, {ID: "codex", Name: "Codex", Prompts: 70}}
+
+	return map[string]Data{
+		"demo": testData(), "empty": empty, "tiny": tinyData, "extreme": extremeData, "typical": typicalData,
+	}
+}
+
+// Every slide, with every kind of data, at every animation step and size,
+// must fill the frame exactly: no line wider than the terminal and no
+// missing lines, and no panic on odd numbers.
 func TestSlidesFillTheFrame(t *testing.T) {
-	d := testData()
 	slides := Deck()
-	for i, s := range slides {
-		for _, sz := range frameSizes {
-			for _, at := range []float64{0, 0.25, 0.5, 0.75, 1} {
-				name := fmt.Sprintf("%s/%dx%d/t=%v", s.Name(), sz[0], sz[1], at)
-				out := Plain(RenderFrame(slides, d, i, sz[0], sz[1], at))
-				lines := strings.Split(out, "\n")
-				if len(lines) != sz[1] {
-					t.Errorf("%s: %d lines, want %d", name, len(lines), sz[1])
-				}
-				for n, l := range lines {
-					if w := len([]rune(l)); w != sz[0] {
-						t.Errorf("%s: line %d is %d cells wide, want %d", name, n, w, sz[0])
-						break
+	for dname, d := range testDatasets() {
+		for i, s := range slides {
+			for _, sz := range frameSizes {
+				for _, at := range []float64{0, 0.1, 0.25, 0.5, 0.75, 0.9, 1} {
+					name := fmt.Sprintf("%s/%s/%dx%d/t=%v", dname, s.Name(), sz[0], sz[1], at)
+					out := Plain(RenderFrame(slides, d, i, sz[0], sz[1], at))
+					lines := strings.Split(out, "\n")
+					if len(lines) != sz[1] {
+						t.Errorf("%s: %d lines, want %d", name, len(lines), sz[1])
+					}
+					for n, l := range lines {
+						if w := len([]rune(l)); w != sz[0] {
+							t.Errorf("%s: line %d is %d cells wide, want %d", name, n, w, sz[0])
+							break
+						}
 					}
 				}
 			}
@@ -57,14 +132,17 @@ func TestSlidesFillTheFrame(t *testing.T) {
 // The background must be continuous: a character drawn with no color active
 // would show the terminal's own background as a hole in the picture.
 func TestSlidesPaintEveryCell(t *testing.T) {
-	d := testData()
 	slides := Deck()
-	for i, s := range slides {
-		out := RenderFrame(slides, d, i, 80, 24, 1)
-		for n, l := range strings.Split(out, "\n") {
-			if at := unstyledCell(l); at >= 0 {
-				t.Errorf("%s: line %d has a cell with no color at byte %d", s.Name(), n, at)
-				break
+	for dname, d := range testDatasets() {
+		for i, s := range slides {
+			for _, at := range []float64{0.3, 1} {
+				out := RenderFrame(slides, d, i, 80, 24, at)
+				for n, l := range strings.Split(out, "\n") {
+					if x := unstyledCell(l); x >= 0 {
+						t.Errorf("%s/%s t=%v: line %d has a cell with no color at byte %d", dname, s.Name(), at, n, x)
+						break
+					}
+				}
 			}
 		}
 	}

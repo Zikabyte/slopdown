@@ -39,11 +39,11 @@ const (
 	gaugeThick = 5
 	gaugeW     = 2*gaugeR + 1
 	gaugeRows  = gaugeR / 2 // terminal rows: two pixels per row
-	slopFixedH = 1 + gaugeRows + 1 + 2 + 3 + 1
-	slopGaps   = 4
+	slopFixedH = 1 + gaugeRows + 1 + 2 + 3
+	slopGaps   = 3
 )
 
-var gaugeTrack = hex("#2A2238")
+var gaugeTrack = hex("#4A3D63")
 
 func (s slopSlide) Body(f Frame) string {
 	p := s.Palette(f.Data)
@@ -58,8 +58,8 @@ func (s slopSlide) Body(f Frame) string {
 		}
 		return 0
 	}
-	// gap(0) is between gauge and title, gap(1) before the ingredients,
-	// gap(2) under the label, gap(3) before the parody note.
+	// gap(0) is between gauge and title, gap(1) before the ingredients and
+	// gap(2) under the label.
 	total := slopFixedH + budget
 	y := max(0, (f.H-total)/2)
 
@@ -88,7 +88,7 @@ func (s slopSlide) Body(f Frame) string {
 
 	// The description, wrapped to two lines at most.
 	if f.T >= 0.85 {
-		lines := wrap(sl.Description, min(56, f.W-8))
+		lines := balancedWrap(sl.Description, min(56, f.W-8), 2)
 		shown := int(clamp01((f.T-0.85)/0.15) * float64(len(sl.Description)))
 		for i, l := range lines {
 			if i == 2 {
@@ -115,9 +115,6 @@ func (s slopSlide) Body(f Frame) string {
 		c.text((f.W-width)/2, y+i, line, p.Dim, false)
 		c.text((f.W-width)/2, y+i, strings.TrimSpace(line[:4]), p.Accent, true)
 	}
-	y += 3 + gap(3)
-
-	c.centered(y, "A parody score. Not science.", p.Dim, false)
 	return c.render(p)
 }
 
@@ -128,21 +125,38 @@ func ingredient(c stats.Component) string {
 	return fmt.Sprintf("%-4s%s", fmt.Sprintf("+%d", int(math.Round(c.Points))), c.Text)
 }
 
+// gaugePos tells whether a pixel is part of the ring and, if so, how far
+// around the dial it sits (0 at the left end, 1 at the right end).
+func gaugePos(px, py int) (float64, bool) {
+	dx, dy := float64(px-gaugeR), float64(gaugeR)-(float64(py)+0.5)
+	r := math.Hypot(dx, dy)
+	if r > gaugeR+0.5 || r < gaugeR+0.5-gaugeThick {
+		return 0, false
+	}
+	return (math.Pi - math.Atan2(dy, dx)) / math.Pi, true
+}
+
 // drawGauge draws the half-circle gauge. fill (0 to 1) is how far around it
-// is lit; lit parts take their color from their place on the dial, so the
-// ring goes from green on the left to hot pink on the right.
+// is lit. The empty track is drawn with a light-shade character and the lit
+// part with solid blocks, so the fill reads even without colors. Lit parts
+// take their color from their place on the dial, green on the left to hot
+// pink on the right.
 func drawGauge(c *canvas, p Palette, x, y int, fill float64) {
-	blitPixels(c, x, y, gaugeW, gaugeR, gaugeR, func(px, py int) color.Color {
-		dx, dy := float64(px-gaugeR), float64(gaugeR)-(float64(py)+0.5)
-		r := math.Hypot(dx, dy)
-		if r > gaugeR+0.5 || r < gaugeR+0.5-gaugeThick {
+	for cy := 0; cy < gaugeR/2; cy++ {
+		for cx := 0; cx < gaugeW; cx++ {
+			_, a := gaugePos(cx, 2*cy)
+			_, b := gaugePos(cx, 2*cy+1)
+			if a || b {
+				c.set(x+cx, y+cy, '░', gaugeTrack, false)
+			}
+		}
+	}
+	blitPixels(c, x, y, gaugeW, gaugeR, gaugeR, nil, func(px, py int) color.Color {
+		pos, ok := gaugePos(px, py)
+		if !ok || pos > fill {
 			return nil
 		}
-		pos := (math.Pi - math.Atan2(dy, dx)) / math.Pi // 0 on the left end, 1 on the right
-		if pos <= fill {
-			return gaugeColors[min(100, int(pos*100+0.5))]
-		}
-		return gaugeTrack
+		return gaugeColors[min(100, int(pos*100+0.5))]
 	})
 }
 
@@ -195,6 +209,24 @@ func wrap(text string, w int) []string {
 	}
 	if cur != "" {
 		lines = append(lines, cur)
+	}
+	return lines
+}
+
+// balancedWrap wraps text like wrap, but when it fits in at most maxLines it
+// narrows the lines as far as it can, so a short last line like "job." does
+// not hang under a full one.
+func balancedWrap(text string, w, maxLines int) []string {
+	lines := wrap(text, w)
+	if len(lines) > maxLines {
+		return lines
+	}
+	for narrower := w - 1; narrower > 0; narrower-- {
+		next := wrap(text, narrower)
+		if len(next) > maxLines {
+			break
+		}
+		lines = next
 	}
 	return lines
 }
