@@ -4,6 +4,8 @@ import (
 	"image/color"
 	"math"
 	"strings"
+
+	"github.com/zikabyte/slopdown/internal/logos"
 )
 
 // A sprite is a small pixel-art picture: one string per row, one letter per
@@ -306,4 +308,25 @@ func capsSprite() sprite {
 		},
 		colors: map[rune]color.Color{'#': capsColor},
 	}
+}
+
+// languageSprite is the logo of a programming language, the same 14x14 picture
+// the slideshow shows. A language is never unknown to logos.For: one without a
+// drawing gets a tile with its two-letter code.
+func languageSprite(lang string) sprite {
+	l := logos.For(lang)
+	rows := make([]string, logos.Size)
+	colors := map[rune]color.Color{}
+	for y := range rows {
+		row := make([]rune, logos.Size)
+		for x := range row {
+			row[x] = '.'
+			if key := l.Px[y][x]; key != 0 {
+				row[x] = rune(key)
+				colors[rune(key)] = l.Pal[key]
+			}
+		}
+		rows[y] = string(row)
+	}
+	return sprite{rows: rows, colors: colors}
 }

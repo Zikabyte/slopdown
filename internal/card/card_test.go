@@ -107,6 +107,7 @@ func TestRenderOddData(t *testing.T) {
 		Year: 2024, Hours: 99999.9, Prompts: 999999, ActiveDays: 366,
 		DayPrompts:    make([]int, 366),
 		FavoriteModel: "claude-opus-4-1-20250805-experimental-with-a-very-long-name", ModelShare: 0.999,
+		TopLanguage: "Jupyter Notebook With A Very Long Name", LanguageShare: 0.99,
 		TopWords: []stats.WordCount{
 			{Word: "internationalization", Count: 99999}, {Word: "refactoringeverything", Count: 5000}, {Word: "x", Count: 1},
 		},
@@ -239,6 +240,7 @@ func TestSpritesAreRectangles(t *testing.T) {
 		"hourglass": hourglassSprite(), "clawd": clawdSprite(), "terminal": terminalSprite(codexColor),
 		"unknown": unknownSprite(), "bubble": bubbleSprite(), "sorry": sorrySprite(),
 		"thanks": thanksSprite(), "caps": capsSprite(),
+		"go": languageSprite("Go"), "badge": languageSprite("Zig"), "no such language": languageSprite("Brainfuck"),
 		"glass empty": glassSprite(0), "glass low": glassSprite(0.05), "glass half": glassSprite(0.5), "glass full": glassSprite(1), "glass over": glassSprite(40),
 	}
 	for name, s := range sprites {

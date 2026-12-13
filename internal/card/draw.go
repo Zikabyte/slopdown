@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/zikabyte/slopdown/internal/blockfont"
+	"github.com/zikabyte/slopdown/internal/logos"
 	"github.com/zikabyte/slopdown/internal/stats"
 	"github.com/zikabyte/slopdown/internal/water"
 )
@@ -293,7 +294,26 @@ func drawTiles(p *painter, l layout, in Input) {
 	}
 	p.tile(l, right, row(2), colW, wordsAccent, "MOST-USED WORDS", word, words, bubbleSprite())
 
-	drawOtherTile(p, l, l.tx, row(3), l.tw, r)
+	// The last row: the top language on the left, then the receipt counters.
+	langW := (l.tw - l.gap) * l.langFrac
+	drawLanguageTile(p, l, l.tx, row(3), langW, r)
+	drawOtherTile(p, l, l.tx+langW+l.gap, row(3), l.tw-langW-l.gap, r)
+}
+
+// drawLanguageTile shows the most-edited language with its logo, in the
+// language's own color like the slideshow does. With no code edits it shows a
+// dash and the question-mark box.
+func drawLanguageTile(p *painter, l layout, x, y, w float64, r stats.Result) {
+	name, share := "—", ""
+	var accent color.Color = greyColor
+	pic := unknownSprite()
+	if r.TopLanguage != "" {
+		name = r.TopLanguage
+		share = fmt.Sprintf("%.0f%% of your edits", r.LanguageShare*100)
+		accent = logos.Color(r.TopLanguage)
+		pic = languageSprite(r.TopLanguage)
+	}
+	p.tile(l, x, y, w, accent, "TOP LANGUAGE", name, share, pic)
 }
 
 // frame draws a terminal box with its label cut into the top border, like
