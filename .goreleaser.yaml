@@ -76,6 +76,12 @@ homebrew_casks:
             run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/slopdown"]
           end
 
+# If a publish step fails after the release was created (a bad token, say),
+# re-running the workflow on the same tag uploads the assets again instead of
+# stopping at "already exists".
+release:
+  replace_existing_artifacts: true
+
 # Linux packages, attached to the GitHub release next to the archives. They
 # need no extra repository or account.
 nfpms:
