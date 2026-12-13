@@ -39,8 +39,25 @@ type claudeLine struct {
 }
 
 type claudeBlock struct {
-	Type string `json:"type"`
-	Text string `json:"text"`
+	Type  string          `json:"type"`
+	Text  string          `json:"text"`
+	Name  string          `json:"name"`
+	Input json.RawMessage `json:"input"`
+}
+
+// claudeEditInput is the only part of a tool call we read. Decoding into this
+// struct means file contents (Write.content, Edit.new_string) are never kept.
+type claudeEditInput struct {
+	FilePath     string `json:"file_path"`
+	NotebookPath string `json:"notebook_path"`
+}
+
+// claudeEditTools are the tool calls that change a file.
+var claudeEditTools = map[string]bool{
+	"Edit":         true,
+	"Write":        true,
+	"MultiEdit":    true,
+	"NotebookEdit": true,
 }
 
 // ParseClaude streams one Claude Code session file and calls emit for every
@@ -104,13 +121,15 @@ func claudeAssistant(rec claudeLine, pending *Event, seen map[string]struct{}, e
 	if model == "" || model == "<synthetic>" {
 		return pending
 	}
-	text, _, _, _ := claudeContent(rec.Message.Content)
+	parts := claudeContent(rec.Message.Content)
+	text := parts.Text
 	id := rec.Message.ID
 
 	if pending != nil && id != "" && pending.MessageID == id {
 		if text != "" {
 			pending.Text += "\n" + text
 		}
+		pending.EditExts = append(pending.EditExts, parts.EditExts...)
 		return pending
 	}
 	if pending != nil {
@@ -130,6 +149,7 @@ func claudeAssistant(rec claudeLine, pending *Event, seen map[string]struct{}, e
 		Role:      RoleAssistant,
 		Model:     model,
 		Text:      text,
+		EditExts:  parts.EditExts,
 	}
 }
 
@@ -138,10 +158,11 @@ func claudePrompt(rec claudeLine) (Event, bool) {
 	if rec.IsMeta {
 		return Event{}, false
 	}
-	text, hasImage, hasToolResult, ok := claudeContent(rec.Message.Content)
-	if !ok || hasToolResult {
+	parts := claudeContent(rec.Message.Content)
+	if !parts.OK || parts.HasToolResult {
 		return Event{}, false
 	}
+	text, hasImage := parts.Text, parts.HasImage
 	// IDE extensions put context blocks next to the typed text, so clean it
 	// first and judge what is left.
 	text = stripContext(text)
@@ -160,38 +181,69 @@ func claudePrompt(rec claudeLine) (Event, bool) {
 	}, true
 }
 
+// claudeParts is what we keep from one message.content value.
+type claudeParts struct {
+	Text          string
+	HasImage      bool
+	HasToolResult bool
+	EditExts      []string // one per file edit tool call
+	OK            bool     // false when content has an unknown shape
+}
+
 // claudeContent reads message.content, which is either a plain string or a
 // list of typed blocks.
-func claudeContent(raw json.RawMessage) (text string, hasImage, hasToolResult, ok bool) {
+func claudeContent(raw json.RawMessage) claudeParts {
 	raw = bytes.TrimSpace(raw)
 	if len(raw) == 0 {
-		return "", false, false, false
+		return claudeParts{}
 	}
 	switch raw[0] {
 	case '"':
+		var text string
 		if err := json.Unmarshal(raw, &text); err != nil {
-			return "", false, false, false
+			return claudeParts{}
 		}
-		return text, false, false, true
+		return claudeParts{Text: text, OK: true}
 	case '[':
 		var blocks []claudeBlock
 		if err := json.Unmarshal(raw, &blocks); err != nil {
-			return "", false, false, false
+			return claudeParts{}
 		}
-		var parts []string
+		p := claudeParts{OK: true}
+		var texts []string
 		for _, b := range blocks {
 			switch b.Type {
 			case "text":
-				parts = append(parts, b.Text)
+				texts = append(texts, b.Text)
 			case "image":
-				hasImage = true
+				p.HasImage = true
 			case "tool_result":
-				hasToolResult = true
+				p.HasToolResult = true
+			case "tool_use":
+				if ext := claudeEditExt(b); ext != "" {
+					p.EditExts = append(p.EditExts, ext)
+				}
 			}
 		}
-		return strings.Join(parts, "\n"), hasImage, hasToolResult, true
+		p.Text = strings.Join(texts, "\n")
+		return p
 	}
-	return "", false, false, false
+	return claudeParts{}
+}
+
+// claudeEditExt returns the extension of the file an edit tool call touches.
+func claudeEditExt(b claudeBlock) string {
+	if !claudeEditTools[b.Name] {
+		return ""
+	}
+	var in claudeEditInput
+	if json.Unmarshal(b.Input, &in) != nil {
+		return ""
+	}
+	if in.FilePath != "" {
+		return fileExt(in.FilePath)
+	}
+	return fileExt(in.NotebookPath)
 }
 
 // parseTime returns the zero time for a missing or malformed timestamp

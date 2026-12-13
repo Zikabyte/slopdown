@@ -9,6 +9,10 @@ type Role int
 const (
 	RoleUser Role = iota + 1
 	RoleAssistant
+	// RoleTool is an agent tool call that carries no message of its own (for
+	// example a Codex patch). It is not a message, so it must not be counted as
+	// one; it only carries EditExts and a timestamp.
+	RoleTool
 )
 
 // Event is one normalized message from an agent log.
@@ -23,4 +27,9 @@ type Event struct {
 	Role      Role
 	Model     string // assistant events only
 	Text      string
+
+	// EditExts holds the lowercase extension (".go") of every file the agent
+	// edited or created in this event, one entry per edit. Only the extension
+	// is kept; the path itself never leaves the parser.
+	EditExts []string
 }
