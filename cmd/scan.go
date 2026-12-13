@@ -17,7 +17,8 @@ type scanResult struct {
 	Year      int
 	Sources   []discover.Source
 	Results   []parser.FileResult // one per discovered file
-	Summary   *stats.Summary
+	Summary   *stats.Summary      // counts per agent, for doctor and debug
+	Recap     *stats.Recap        // the numbers the slides show
 	FindTime  time.Duration
 	ParseTime time.Duration
 }
@@ -50,13 +51,18 @@ func scanSources(sources []discover.Source, year int) *scanResult {
 	}
 
 	summary := stats.NewSummary(year, nil)
+	recap := stats.NewRecap(year, nil)
 	start := time.Now()
-	results := parser.ParseFiles(files, workerCount(), summary.Add)
+	results := parser.ParseFiles(files, workerCount(), func(e parser.Event) {
+		summary.Add(e)
+		recap.Add(e)
+	})
 	return &scanResult{
 		Year:      year,
 		Sources:   sources,
 		Results:   results,
 		Summary:   summary,
+		Recap:     recap,
 		ParseTime: time.Since(start),
 	}
 }

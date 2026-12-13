@@ -53,3 +53,45 @@ func TestReadOptions(t *testing.T) {
 		})
 	}
 }
+
+func TestReadOptionsWaterPerPrompt(t *testing.T) {
+	tests := []struct {
+		name    string
+		args    []string
+		want    float64
+		wantErr string
+	}{
+		{"default is the published figure", nil, 0.26, ""},
+		{"override", []string{"--water-per-prompt", "50"}, 50, ""},
+		{"fraction", []string{"--water-per-prompt", "0.5"}, 0.5, ""},
+		{"zero is refused", []string{"--water-per-prompt", "0"}, 0, "must be above 0"},
+		{"negative is refused", []string{"--water-per-prompt", "-3"}, 0, "must be above 0"},
+		{"not a number", []string{"--water-per-prompt", "lots"}, 0, "invalid argument"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &cobra.Command{Use: "x", SilenceUsage: true, SilenceErrors: true}
+			addPersistentFlags(c)
+			var got options
+			c.RunE = func(c *cobra.Command, _ []string) error {
+				var err error
+				got, err = readOptions(c)
+				return err
+			}
+			c.SetArgs(tc.args)
+			err := c.Execute()
+			if tc.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+					t.Fatalf("error = %v, want it to contain %q", err, tc.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got.WaterPerPrompt != tc.want {
+				t.Errorf("WaterPerPrompt = %v, want %v", got.WaterPerPrompt, tc.want)
+			}
+		})
+	}
+}

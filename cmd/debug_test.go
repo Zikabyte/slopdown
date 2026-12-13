@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zikabyte/slopdown/internal/water"
 )
 
 func TestDebugReport(t *testing.T) {
@@ -21,7 +23,7 @@ func TestDebugReport(t *testing.T) {
 		`{"type":"response_item","timestamp":"2026-06-15T13:00:00Z","payload":{"type":"message","role":"user","id":"u1","content":[{"type":"input_text","text":"hi"}]}}`,
 	)
 
-	opts, _ := buildOptions(2026, "all")
+	opts, _ := buildOptions(2026, "all", water.DefaultMLPerPrompt)
 	var buf bytes.Buffer
 	writeDebug(&buf, scanHome(home, opts), opts)
 	out := buf.String()
@@ -47,7 +49,7 @@ func TestDebugReport(t *testing.T) {
 }
 
 func TestDebugMissingAgent(t *testing.T) {
-	opts, _ := buildOptions(2026, "codex")
+	opts, _ := buildOptions(2026, "codex", water.DefaultMLPerPrompt)
 	var buf bytes.Buffer
 	writeDebug(&buf, scanHome(t.TempDir(), opts), opts)
 	out := buf.String()
@@ -66,12 +68,12 @@ func TestScanOneFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	all, _ := buildOptions(2026, "all")
+	all, _ := buildOptions(2026, "all", water.DefaultMLPerPrompt)
 	if _, err := scanOneFile(p, all); err == nil {
 		t.Error("--agent all with --file should be an error")
 	}
 
-	claude, _ := buildOptions(2026, "claude")
+	claude, _ := buildOptions(2026, "claude", water.DefaultMLPerPrompt)
 	res, err := scanOneFile(p, claude)
 	if err != nil {
 		t.Fatal(err)
