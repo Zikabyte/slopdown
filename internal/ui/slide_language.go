@@ -45,7 +45,7 @@ func (s languageSlide) Body(f Frame) string {
 
 	x0 := (f.W - (logoPx + 5 + langTextW)) / 2
 	y0 := max(0, (f.H-langTotalH)/2)
-	c.centered(y0, "YOUR TOP PROGRAMMING LANGUAGE", p.Accent, true)
+	c.centered(y0, "YOUR MOST VIBED PROGRAMMING LANGUAGE", p.Accent, true)
 
 	ly := y0 + 3
 	rows := int(clamp01(f.T/0.5)*logoPx + 0.5)

@@ -95,7 +95,7 @@ Slides appear in this order. **The Slop Index is always the last slide (the fina
 | 1   | **Hours spent with AI this year**    | total hours, e.g. `~412 h`                                     | session durations (see 4.4)                     | yes |
 | 2   | **Your activity this year**          | GitHub-style heatmap, one cell per day, shaded by prompt count | timestamps                                      | yes |
 | 3   | **Your favorite model this year**    | model name, plus how much of your usage it had                 | model name per assistant message                | yes |
-| 4   | **Your top programming language**    | language name and share of edits                               | file extensions in the agent's edit/write calls | yes |
+| 4   | **Your most vibed programming language** | language name and share of edits                               | file extensions in the agent's edit/write calls | yes |
 | 5   | **Estimated water wasted this year** | one number with a tilde, e.g. `~5 L`                           | prompt count (see 4.3)                          | yes |
 | 6   | **Your most-used words in prompts**  | the top 3 words, each with its count                           | user text, stopword-filtered (see 10)           | yes |
 | 7   | **Late-night coding sessions**       | sessions after midnight, busiest hour                          | timestamps                                      | yes |
