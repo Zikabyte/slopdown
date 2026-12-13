@@ -145,8 +145,8 @@ Notes:
 ### 4.3 Estimated water wasted
 
 - Shown as **one number with a tilde** (e.g. `~5 L`), labeled "Estimated water wasted this year", with a small note under it: "rough estimate, not science".
-- Formula: `prompt count x water per prompt`. Default water per prompt: **0.26 mL**, Google's published figure for a median Gemini text prompt. **[CALL]** Chosen because it is the only figure published by a vendor, so it is the most defensible default. Caveats to keep in the README: it covers data-center cooling only, critics say it omits indirect water from electricity, and an earlier academic estimate was about 50 mL per prompt (roughly 200x higher).
-- Agent coding sessions are heavier than a median text prompt, so the number is crude by nature. Make the constant overridable with `--water-per-prompt <mL>` so users can plug in a higher estimate.
+- Formula: `prompt count x water per prompt`. Default water per prompt: **5 mL**. **[CALL]** Changed by the owner on 2026-12-13: the earlier default of 0.26 mL is Google's published figure for a median Gemini chat prompt, which is far too low for a coding-agent prompt (one prompt triggers many model calls). Nobody publishes a figure for agents; people quote roughly 1 to 5 mL for a short exchange and tens of mL for heavy multi-file tasks, so 5 mL is a round, deliberately rough number. Caveats to keep in the README: it is a guess, not a vendor figure; the 0.26 mL figure covers data-center cooling only and critics say it omits indirect water from electricity; an earlier academic estimate was about 50 mL per prompt.
+- Agent coding sessions are heavier than a median text prompt, so the number is crude by nature. Make the constant overridable with `--water-per-prompt <mL>` so users can plug in their own estimate.
 - Convert large values to friendly units (glass, bottle, jerrycan, kiddie pool) as a secondary line. Unit table lives in code, easy to extend.
 - **[CALL]** Unit sizes in `internal/water`: glass 250 mL, bottle 500 mL, jerrycan 20 L, kiddie pool 300 L. `--water-per-prompt` must be above 0.
 - What counts as "a prompt": user messages (low count, simple)
