@@ -88,6 +88,8 @@ Visual identity sketches:
 
 Slides appear in this order. **The Slop Index is always the last slide (the finale).**
 
+**Closing slide.** After the Slop Index there is a closing slide (not one of the nine recap slides, not on the share card): a retro sun rising over a horizon, "STAY TUNED FOR SLOPDOWN" and next year's number rolling over like an odometer, then three share keys for a card in the shape of each platform: `1`/`i` Instagram 1080x1350, `2`/`l` LinkedIn 1200x627, `3`/`x` X 1600x900. The file is saved in the current folder and the status line shows its name. **[CALL]** The Slop Index is still the last of the nine data slides; this slide is an epilogue, like the welcome is a prologue. Until the PNG card exists (milestone 5) the keys show "coming in the next update". `slopdown export --format instagram|linkedin|x` will do the same from the command line. PNG library decided by the owner: `fogleman/gg` with the Go fonts embedded through `golang.org/x/image/font/gofont` (to be added in milestone 5).
+
 **Welcome slide.** Before slide 1 there is a Matrix-style boot screen (not one of the nine recap slides, and not on the share card, green on black): digital rain, a short typed boot log, then the SLOPDOWN wordmark decoding out of noise, the slogan "Your vibe coding year, unwrapped.", a two-line explanation, the year, and a checklist of the agents that were looked for. Per agent it shows a check and the prompt count for the year, or a cross and "not found" when no prompts exist. Each agent has a small character-art icon (the Claude Code mascot and a terminal-prompt box for Codex), our own approximations and not official logos. The README disclaimer must cover them. Only counts are shown. **[CALL]** "Detected" means prompts found in the selected year, not just a log folder. With `--demo` it says demo data.
 
 | #   | On-screen label                      | Shown as                                                       | Data needed                                     | MVP |
@@ -253,7 +255,7 @@ Rules:
 - CLI: `github.com/spf13/cobra`.
 - TUI: Bubble Tea **v2** (`charm.land/bubbletea/v2`) and Lip Gloss **v2** (`charm.land/lipgloss/v2`). Many tutorials online use v1; follow the v2 docs and upgrade guide.
 - zstd: `github.com/klauspost/compress/zstd`.
-- PNG: **[OPEN]** `fogleman/gg` vs `golang.org/x/image/font` + `image/draw`. Decide when we reach milestone 6.
+- PNG: `fogleman/gg` with embedded Go fonts (`golang.org/x/image/font/gofont`), decided by the owner on 2026-12-13. Added in the share-card milestone.
 - Release: GoReleaser (Windows/macOS/Linux binaries, Homebrew tap, `go install`).
 - Demo GIF: VHS (Charm).
 
