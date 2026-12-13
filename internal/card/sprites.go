@@ -10,27 +10,41 @@ import (
 // pixel, '.' for nothing. The colors map says what each letter looks like.
 // They are our own simple drawings, in the spirit of the slideshow's icons,
 // and not official logos.
+//
+// A pixel is square unless tall is set: the mascot is drawn from the
+// slideshow's half and quarter blocks, and a terminal cell is twice as tall as
+// it is wide, so its pixels are too. Drawn with square pixels it would come
+// out stretched.
 type sprite struct {
 	rows   []string
 	colors map[rune]color.Color
+	tall   bool // pixels are twice as tall as wide
 }
 
 func (s sprite) cols() int { return len([]rune(s.rows[0])) }
 
-// scale is the size of one pixel that fits the sprite in the box.
+// ratio is the height of a pixel divided by its width.
+func (s sprite) ratio() float64 {
+	if s.tall {
+		return 2
+	}
+	return 1
+}
+
+// scale is the width of one pixel that fits the sprite in the box.
 func (s sprite) scale(maxW, maxH float64) float64 {
-	return math.Min(maxW/float64(s.cols()), maxH/float64(len(s.rows)))
+	return math.Min(maxW/float64(s.cols()), maxH/(float64(len(s.rows))*s.ratio()))
 }
 
 // drawSprite paints the sprite with its right edge at right and its middle at
 // midY. It returns the width it took.
 func (p *painter) drawSprite(s sprite, right, midY, px float64) float64 {
-	w := float64(s.cols()) * px
-	x0, y0 := right-w, midY-float64(len(s.rows))*px/2
+	w, ph := float64(s.cols())*px, px*s.ratio()
+	x0, y0 := right-w, midY-float64(len(s.rows))*ph/2
 	for r, row := range s.rows {
 		for c, ch := range []rune(row) {
 			if col, ok := s.colors[ch]; ok {
-				p.pixel(x0+float64(c)*px, y0+float64(r)*px, px, px*0.04, col)
+				p.rect(x0+float64(c)*px+px*0.02, y0+float64(r)*ph+ph*0.02, px*0.96, ph*0.96, col)
 			}
 		}
 	}
@@ -117,7 +131,7 @@ func clawdSprite() sprite {
 		r[col] = 'e'
 		rows[2] = string(r)
 	}
-	return sprite{rows: rows, colors: map[rune]color.Color{'c': clawdColor, 'e': hex("#1B0F0A")}}
+	return sprite{rows: rows, tall: true, colors: map[rune]color.Color{'c': clawdColor, 'e': hex("#1B0F0A")}}
 }
 
 // terminalSprite is a small terminal window with a prompt, for Codex.

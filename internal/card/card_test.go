@@ -256,8 +256,15 @@ func TestSpritesAreRectangles(t *testing.T) {
 }
 
 func TestModelSpriteFollowsTheFamily(t *testing.T) {
-	if got := modelSprite("claude"); got.cols() != 18 || len(got.rows) != 6 {
+	got := modelSprite("claude")
+	if got.cols() != 18 || len(got.rows) != 6 {
 		t.Errorf("the Claude Code mascot is %dx%d pixels, want 18x6", got.cols(), len(got.rows))
+	}
+	// A terminal cell is twice as tall as wide, so 9x3 cells are 3:2 on the
+	// screen. Square pixels would make it 3:1, which is the stretched look.
+	px := got.scale(1000, 1000)
+	if w, h := float64(got.cols())*px, float64(len(got.rows))*px*got.ratio(); math.Abs(w/h-1.5) > 0.01 {
+		t.Errorf("the mascot is %.2f times wider than tall, want 1.5", w/h)
 	}
 	if modelSprite("codex").rows[0] == modelSprite("").rows[0] && modelSprite("codex").rows[3] == modelSprite("").rows[3] {
 		t.Error("Codex and unknown models should not share a picture")

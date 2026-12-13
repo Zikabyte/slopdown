@@ -42,8 +42,8 @@ var tallLayout = layout{
 	wx: 40, wy: 90, ww: 1000, wh: 1760, bar: 60,
 	cx: 84, cw: cols * 19, top: 190,
 	gapPrompt: 2, gapWord: 2, gapSlogan: 3.5, gapTitle: 1.5, gapDesc: 1,
-	tx: 84, ty: 1292, tw: cols * 19, th: 104, gap: 18,
-	footer: true, footerBase: 1812,
+	tx: 84, ty: 1292, tw: cols * 19, th: 108, gap: 14,
+	footer: true, footerBase: 1818,
 }
 
 var wideLayout = layout{

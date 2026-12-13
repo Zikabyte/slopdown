@@ -304,9 +304,11 @@ func (p *painter) tile(l layout, x, y, w float64, accent color.Color, label, val
 	p.frame(l, x, y, w, h, accent, label)
 	// The picture sits in the upper right, above the line of small text, so
 	// that line can use the whole width.
-	px := pic.scale(w*0.36, h*0.56)
-	picW := p.drawSprite(pic, x+w-pad, y+h*0.4, px)
-	maxW := w - 3*pad - picW
+	// It keeps well clear of the border: a bit more room on the right than
+	// the text has on the left, and the top and bottom edges are kept free.
+	px := pic.scale(w*0.32, h*0.46)
+	picW := p.drawSprite(pic, x+w-pad*1.6, y+h*0.45, px)
+	maxW := w - 4*pad - picW
 
 	vf, value := p.fit(monoBold, value, h*0.36, h*0.16, maxW)
 	p.text(value, x+pad, y+h*0.57, vf, whiteColor, 0)
@@ -361,12 +363,13 @@ func drawOtherTile(p *painter, l layout, x, y, w float64, r stats.Result) {
 		{r.Thanks, "thank-yous", thanksSprite()},
 		{r.AllCaps, "ALL CAPS", capsSprite()},
 	}
-	colW := (w - 2*pad) / float64(len(items))
+	edge := pad * 1.5
+	colW := (w - 2*edge) / float64(len(items))
 	for i, it := range items {
-		cx := x + pad + float64(i)*colW
+		cx := x + edge + float64(i)*colW
 		// The picture stands before the number, so it reads as one pair.
-		px := it.pic.scale(colW*0.16, h*0.3)
-		picW := p.drawSprite(it.pic, cx+float64(it.pic.cols())*px, y+h*0.42, px)
+		px := it.pic.scale(colW*0.16, h*0.28)
+		picW := p.drawSprite(it.pic, cx+float64(it.pic.cols())*px, y+h*0.43, px)
 		num := comma(it.n)
 		nx := cx + picW + pad*0.5
 		nf, num := p.fit(monoBold, num, h*0.36, h*0.16, colW-picW-pad*1.2)
