@@ -26,7 +26,9 @@ type Slide interface {
 // Deck returns the slides in the order they appear. The Slop Index is
 // always the last one.
 func Deck() []Slide {
-	return []Slide{}
+	return []Slide{
+		hoursSlide{},
+	}
 }
 
 // ease is a smooth stop: fast at first, slow at the end.
