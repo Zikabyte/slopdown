@@ -232,6 +232,22 @@ func TestLanguageSlideShowsTheRunnersUp(t *testing.T) {
 	}
 }
 
+// The welcome slide credits the author once the explanation is on screen, at
+// every size, and not during the boot log.
+func TestWelcomeCreditsTheAuthor(t *testing.T) {
+	slides := Deck()
+	for _, sz := range frameSizes {
+		done := Plain(RenderFrame(slides, testData(), 0, sz[0], sz[1], 1))
+		if !strings.Contains(done, "Vibed by Zikabyte") {
+			t.Errorf("%dx%d: the credit is missing from the finished welcome slide", sz[0], sz[1])
+		}
+		boot := Plain(RenderFrame(slides, testData(), 0, sz[0], sz[1], 0.3))
+		if strings.Contains(boot, "Vibed by") {
+			t.Errorf("%dx%d: the credit should wait for the explanation", sz[0], sz[1])
+		}
+	}
+}
+
 func TestOutroShowsTheStatusAndTheNextYear(t *testing.T) {
 	d := testData()
 	d.Status = "Saved slopdown-2026-x.png"
