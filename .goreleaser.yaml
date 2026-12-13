@@ -54,14 +54,16 @@ changelog:
       - '^refactor:'
 
 # The Homebrew cask is only pushed when HOMEBREW_TAP_TOKEN is set, so a
-# release works before the tap repository exists. (GoReleaser replaced
+# release works before the tap repository exists. (GoReleaser accepts a token
+# only as exactly {{ .Env.NAME }}; the release workflow always defines the
+# variable, empty when the secret is missing.) (GoReleaser replaced
 # `brews` with casks for pre-built binaries.)
 homebrew_casks:
   - name: slopdown
     repository:
       owner: Zikabyte
       name: homebrew-tap
-      token: '{{ index .Env "HOMEBREW_TAP_TOKEN" }}'
+      token: '{{ .Env.HOMEBREW_TAP_TOKEN }}'
     skip_upload: '{{ if index .Env "HOMEBREW_TAP_TOKEN" }}false{{ else }}true{{ end }}'
     homepage: https://github.com/Zikabyte/slopdown
     description: Your year with AI coding agents, as a terminal slideshow and a share card
@@ -73,6 +75,12 @@ homebrew_casks:
           on_macos do
             run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/slopdown"]
           end
+
+# If a publish step fails after the release was created (a bad token, say),
+# re-running the workflow on the same tag uploads the assets again instead of
+# stopping at "already exists".
+release:
+  replace_existing_artifacts: true
 
 # Linux packages, attached to the GitHub release next to the archives. They
 # need no extra repository or account.
@@ -94,7 +102,7 @@ scoops:
     repository:
       owner: Zikabyte
       name: scoop-bucket
-      token: '{{ index .Env "SCOOP_BUCKET_TOKEN" }}'
+      token: '{{ .Env.SCOOP_BUCKET_TOKEN }}'
     skip_upload: '{{ if index .Env "SCOOP_BUCKET_TOKEN" }}false{{ else }}true{{ end }}'
     homepage: https://github.com/Zikabyte/slopdown
     description: Your year with AI coding agents, as a terminal slideshow and a share card
@@ -116,7 +124,7 @@ winget:
     repository:
       owner: Zikabyte
       name: winget-pkgs
-      token: '{{ index .Env "WINGET_TOKEN" }}'
+      token: '{{ .Env.WINGET_TOKEN }}'
       pull_request:
         enabled: true
         base:
