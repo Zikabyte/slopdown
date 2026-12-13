@@ -379,29 +379,10 @@ func readableOn(c color.Color) color.Color {
 // draw puts the logo on the canvas at (x, y). Only the first rows pixel rows
 // are shown, which lets a slide reveal the logo from the top down.
 func (l *logo) draw(c *canvas, x, y, rows int) {
-	px := func(col, row int) color.Color {
-		if row >= rows || row >= logoPx {
-			return nil
-		}
-		if key := l.px[row][col]; key != 0 {
+	blitPixels(c, x, y, logoPx, logoPx, rows, func(px, py int) color.Color {
+		if key := l.px[py][px]; key != 0 {
 			return l.pal[key]
 		}
 		return nil
-	}
-	for cy := 0; cy < logoPx/2; cy++ {
-		for cx := 0; cx < logoPx; cx++ {
-			top, bottom := px(cx, 2*cy), px(cx, 2*cy+1)
-			switch {
-			case top == nil && bottom == nil:
-			case top == nil:
-				c.set(x+cx, y+cy, '▄', bottom, false)
-			case bottom == nil:
-				c.set(x+cx, y+cy, '▀', top, false)
-			case sameColor(top, bottom):
-				c.set(x+cx, y+cy, '█', top, false)
-			default:
-				c.setBG(x+cx, y+cy, '▀', top, bottom)
-			}
-		}
-	}
+	})
 }

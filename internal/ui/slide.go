@@ -35,6 +35,7 @@ func Deck() []Slide {
 		podiumSlide{},
 		languageSlide{},
 		waterSlide{},
+		wordsSlide{},
 	}
 }
 
