@@ -18,8 +18,8 @@ import (
 // around it all. The gauge keeps its own colors, green to hot pink, and the
 // title takes the color of the score.
 var (
-	bgColor     = hex("#000A03")
-	winColor    = hex("#020D05")
+	bgColor     = hex("#141414") // flat semi-black behind the window
+	winColor    = hex("#030A05")
 	barColor    = hex("#06180B")
 	borderColor = hex("#14572A")
 	whiteColor  = hex("#FFFFFF") // all light text is flat white, no tint
@@ -51,7 +51,6 @@ func drawCard(p *painter, l layout, in Input) {
 
 	p.dc.SetColor(bgColor)
 	p.dc.Clear()
-	drawRain(p, l)
 	drawWindow(p, l, r.Year, in.Demo)
 
 	gx := l.cx + l.cw/2
@@ -66,13 +65,13 @@ func drawCard(p *painter, l layout, in Input) {
 	mono12 := p.face(mono, u/0.6)
 	p.text("$", l.cx, y+u*1.4, p.face(monoBold, u/0.6), accentColor, 0)
 	p.text(strings.TrimPrefix(prompt, "$"), l.cx+u, y+u*1.4, mono12, whiteColor, 0)
-	y += 2*u + u*0.75
+	y += 2*u + l.gapPrompt*u
 
 	drawWordmark(p, l.cx, y, u)
-	y += 6*2*u + u*0.75
+	y += 6*2*u + l.gapWord*u
 
 	p.text("Your vibe coding year, unwrapped.", l.cx, y+u*1.4, p.face(monoBold, u/0.6), accentColor, 0)
-	y += 2*u + u*1.5
+	y += 2*u + l.gapSlogan*u
 
 	y = l.gaugeTop()
 	drawGauge(p, l, l.gaugeLeft(), y, score)
@@ -91,52 +90,6 @@ func drawCard(p *painter, l layout, in Input) {
 		}
 	}
 	drawScanlines(p, l)
-}
-
-// drawRain paints faint falling code around the window, like the digital
-// rain of the welcome slide, frozen in one frame. It is derived from the cell
-// position, so a card always looks the same.
-func drawRain(p *painter, l layout) {
-	const glyphs = "01ABCDEF23456789:<>=+*#$%&@"
-	cw, ch := l.u*p.s, 2*l.u*p.s
-	face := p.face(mono, l.u/0.6)
-	nx, ny := int(float64(p.dc.Width())/cw)+1, int(float64(p.dc.Height())/ch)+1
-	for cx := 0; cx < nx; cx++ {
-		if hash3(cx, 1, 0)%100 >= 55 {
-			continue
-		}
-		head := int(hash3(cx, 2, 0) % uint32(ny))
-		tail := 6 + int(hash3(cx, 3, 0)%10)
-		for d := 0; d <= tail; d++ {
-			cy := head - d
-			if cy < 0 || cy >= ny {
-				continue
-			}
-			px, py := (float64(cx)+0.5)*cw, (float64(cy)+0.5)*ch
-			// Only outside the window; inside it would fight the text.
-			if px > p.x(l.wx) && px < p.x(l.wx+l.ww) && py > p.y(l.wy) && py < p.y(l.wy+l.wh) {
-				continue
-			}
-			strength := 0.5 * (1 - float64(d)/float64(tail+1))
-			c := color.Color(accentColor)
-			if d == 0 {
-				c, strength = whiteColor, 0.7
-			}
-			p.dc.SetFontFace(face)
-			p.dc.SetColor(alpha(c, strength))
-			p.dc.DrawString(string(glyphs[hash3(cx, cy, 7)%uint32(len(glyphs))]), float64(cx)*cw, (float64(cy)+0.8)*ch)
-		}
-	}
-}
-
-// hash3 is a small deterministic mix, so the rain needs no random numbers.
-func hash3(a, b, c int) uint32 {
-	h := uint32(2166136261)
-	for _, v := range [3]int{a, b, c} {
-		h = (h ^ uint32(v)) * 16777619
-		h ^= h >> 15
-	}
-	return h
 }
 
 // drawWindow draws the terminal window: a title bar with three dots and the

@@ -19,6 +19,9 @@ type layout struct {
 
 	// the column with the wordmark, the gauge and the verdict
 	cx, cw, top float64
+	// breathing room, in cells: after the prompt line, after the wordmark and
+	// after the slogan
+	gapPrompt, gapWord, gapSlogan float64
 
 	// tiles: four rows, the first and third hold two tiles
 	tx, ty, tw, th, gap float64
@@ -34,24 +37,26 @@ const cols = 48
 
 var tallLayout = layout{
 	vw: 1080, vh: 1920, u: 19,
-	wx: 40, wy: 110, ww: 1000, wh: 1700, bar: 60,
-	cx: 84, cw: cols * 19, top: 194,
-	tx: 84, ty: 1186, tw: cols * 19, th: 116, gap: 22,
-	footer: true, footerBase: 1762,
+	wx: 40, wy: 90, ww: 1000, wh: 1740, bar: 60,
+	cx: 84, cw: cols * 19, top: 190,
+	gapPrompt: 1.5, gapWord: 1.5, gapSlogan: 2.5,
+	tx: 84, ty: 1232, tw: cols * 19, th: 112, gap: 20,
+	footer: true, footerBase: 1796,
 }
 
 var wideLayout = layout{
 	vw: 1200, vh: 627, u: 10.5,
-	wx: 14, wy: 14, ww: 1172, wh: 599, bar: 32,
-	cx: 50, cw: cols * 10.5, top: 62,
-	tx: 612, ty: 62, tw: 538, th: 114, gap: 18,
+	wx: 14, wy: 14, ww: 1172, wh: 599, bar: 30,
+	cx: 50, cw: cols * 10.5, top: 56,
+	gapPrompt: 1, gapWord: 1, gapSlogan: 1.5,
+	tx: 612, ty: 66, tw: 538, th: 114, gap: 18,
 }
 
 // gaugeTop is where the gauge starts: under the prompt line, the wordmark and
 // the slogan. The drawing code and the tests both use it, so they cannot
 // disagree about where the gauge is.
 func (l layout) gaugeTop() float64 {
-	return l.top + (2+0.75+12+0.75+2+1.5)*l.u
+	return l.top + (2+l.gapPrompt+12+l.gapWord+2+l.gapSlogan)*l.u
 }
 
 // gaugeLeft is the left edge of the gauge, centered in the column.
