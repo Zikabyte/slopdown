@@ -78,13 +78,13 @@ Visual identity sketches:
 | --- | ----------------------------- | --------------------------------------------------------------------------------- |
 | 1   | Hours spent with AI           | Big block-digit counter that counts up, clock or hourglass motif                  |
 | 2   | Your activity this year       | Contribution-graph grid that fills in cell by cell, green shades                  |
-| 3   | Your favorite model           | Podium or trophy, winner name in large letters, share-of-usage bar                |
-| 4   | Your top programming language | File-extension badge in the language's own color, share of edits as a bar         |
+| 3   | Your favorite model           | Three-place podium (2-1-3) with the agent icon above each model, share-of-usage bar for the winner |
+| 4   | Your most vibed programming language | Pixel logo of the language, whole slide tinted in the language's own color, share of edits as a bar |
 | 5   | Estimated water wasted        | Blue palette, a glass that fills up as the number appears                         |
-| 6   | Your most-used words          | The top word in huge type with its count stamped next to it, #2 and #3 smaller    |
+| 6   | Your most-used words          | Dark plum poster: the top word in giant pixel letters with a drop shadow and a tilted count stamp, #2 and #3 smaller |
 | 7   | Late-night coding sessions    | Dark night sky with moon and stars, a 24-hour strip with the busiest hour glowing |
-| 8   | Other stats                   | Printed like a receipt, four line items and a total                               |
-| 9   | Your Slop Index               | Most dramatic slide: a gauge that fills to the score, then the title is revealed  |
+| 8   | Other stats                   | Dark thermal receipt that prints line by line, four line items and a total        |
+| 9   | Your Slop Index               | Most dramatic slide: a half-circle gauge that fills to the score, then the title decodes out of noise |
 
 Slides appear in this order. **The Slop Index is always the last slide (the finale).**
 
@@ -108,7 +108,7 @@ The share card (PNG) is made from the finale: it shows the Slop Index and title,
 
 ### 4.2 Slop Index
 
-The finale and climax of the slideshow (the last slide). A parody score from 0 to 100 (higher means more slop), labeled as parody in the UI. It is built only from signals already computed for other slides, so it needs nothing extra from the logs.
+The finale and climax of the slideshow (the last slide). A parody score from 0 to 100 (higher means more slop), labeled as parody in the README, not in the finale itself (see below). It is built only from signals already computed for other slides, so it needs nothing extra from the logs.
 
 **Formula (weights decided by the owner):**
 
@@ -127,7 +127,7 @@ Notes:
 
 - An active day is a day with at least one prompt from you.
 - The "full" values are first guesses. Tune them against real logs at milestone 3. Weights and thresholds live in one config struct.
-- The finale shows the score, the title, and two or three of the strongest components in plain words (for example "Late-night sessions: 22%"), so the number is never a mystery. The score is a joke and is never presented as science.
+- The finale shows the score, the title, and two or three of the strongest components in plain words (for example "Late-night sessions: 22%"), so the number is never a mystery. The score is a joke and is never presented as science. **[CALL]** The owner decided on 2026-12-13 that the finale does not print a "parody, not science" line: everyone knows it is unserious. The water slide keeps its "rough estimate, not science" note.
 - The AI's apology count stays on the misc slide and is not part of the score.
 - **[CALL]** Only sessions with at least one prompt count toward the Late night share. A session starts at its first event. The title bands are [from, next from): 0-19, 20-39, 40-59, 60-79, 80-100, because the table above overlaps at the edges.
 - Weights and thresholds live in `stats.SlopConfig` (`DefaultSlopConfig`). The table above holds the tuned values. The first guesses (6 h, 60%, 40%, 30%) were too high: a heavy user scored as a light one (26, "Side-Prompter"), so they were lowered on 2026-12-13.
@@ -155,7 +155,7 @@ Notes:
 ### 4.4 Definitions for the new slides
 
 - **Hours spent with AI:** sum of the time between consecutive events inside a session, with each gap **capped at 10 minutes** so a session left open overnight does not inflate the total. Shown as hours, with a friendly comparison underneath (e.g. "about N movies").
-- **Activity heatmap:** one cell per calendar day of the selected year, in the user's local time zone, shaded by number of prompts. Renders as colored blocks with Lip Gloss; seven rows (weekdays) by about 53 columns (weeks). Must still be readable in a narrow terminal (fallback: show by month).
+- **Activity heatmap:** one cell per calendar day of the selected year, in the user's local time zone, shaded by number of prompts. Renders as colored blocks with Lip Gloss; seven rows (weekdays) by about 53 columns (weeks). Must still be readable in a narrow terminal. **[CALL]** No month fallback is needed: with one-column cells the grid is about 58 columns wide, and the minimum terminal width is 64. Cells are two columns wide when the terminal has room.
 - **Top programming language:** map the file extension of every file the agent edited or wrote to a language name (`.go` -> Go, `.py` -> Python, ...). Only the language name and percentage are shown. File names and paths are never shown. Extension map lives in one file and is easy to extend. Needs verification against the real log format. **[CALL]** The slide shows a logo of the language, drawn by us as a 14x14 pixel picture in half-block characters (our own simplified drawings, not official artwork; the README disclaimer must cover them). Languages without a drawing get a tile in the language color with a two-letter code, so every language has a picture. Colors and logos live in `internal/ui` (`langcolors.go`, `logos.go`).
 - **Most-used words in prompts:** the top three, each a single word (owner decision, 2026-12-13; it was one word before). Lowercase, letters only, at least 3 characters, stopwords removed (English and Indonesian lists), no words that look like identifiers or secrets. Computed in memory; only the top three words and their counts leave the aggregation step.
 - Top language, decided by the owner: only programming languages count (code plus HTML/CSS). Markdown, TXT, JSON, YAML and SVG are ignored. The parser keeps the lowercase extension only, never the path. Claude Code: `Edit`, `Write`, `MultiEdit`, `NotebookEdit` calls. Codex: the `*** Add File:` and `*** Update File:` headers of the patch passed to the `exec` tool.
@@ -174,6 +174,8 @@ One slide, four plain lines, each with a short joke underneath:
 **[CALL]** The streak counts days with at least one prompt (the same as an active day), not any session. ALL CAPS ignores messages of 40 or more lines. A prompt with no words (a pasted screenshot) counts as a short prompt.
 
 All text matchers live in one file (`internal/stats/matchers.go`) as plain lists so they are easy to edit and test.
+
+**[CALL]** The slide looks like a till receipt with the four items and a TOTAL. The total adds up apologies, thank-yous and ALL CAPS prompts; the streak is in days and is not part of it. `stats.Result` also carries `TopModels` (the three most-used models with their shares) for the podium on slide 3, while `FavoriteModel` stays the winner. In the debug build `debug render --slide N` counts the welcome slide as slide 1, so the Slop Index is `--slide 10`.
 
 ### 4.6 `slopdown debug` (developer only)
 
