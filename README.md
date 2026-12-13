@@ -17,37 +17,44 @@ Turn your local AI coding-agent logs into a terminal slideshow and a share card.
 
 ## Install
 
-Binaries for every platform are on the [releases page](https://github.com/Zikabyte/slopdown/releases).
+Pick your platform. Manual installs use the binaries on the
+[releases page](https://github.com/Zikabyte/slopdown/releases).
 
 ### Windows
 
-Download `slopdown_<version>_windows_amd64.zip` (or `arm64`), unzip it, and put `slopdown.exe` in a folder on your
-`PATH`. Or just run it from where you unzipped it:
+[Windows Terminal](https://aka.ms/terminal) gives the best colors.
+
+#### Package manager
+
+```powershell
+# winget
+winget install Zikabyte.slopdown
+
+# Scoop
+scoop bucket add zikabyte https://github.com/Zikabyte/scoop-bucket
+scoop install slopdown
+```
+
+#### Manual
+
+Download `slopdown_<version>_windows_amd64.zip` (or `arm64`) and unzip it. Put `slopdown.exe` in a folder on your
+`PATH`, or run it from where you unzipped it:
 
 ```powershell
 .\slopdown.exe --demo
 ```
 
-Or with a package manager:
-
-```powershell
-scoop bucket add zikabyte https://github.com/Zikabyte/scoop-bucket
-scoop install slopdown
-```
-
-```powershell
-winget install Zikabyte.slopdown
-```
-
-[Windows Terminal](https://aka.ms/terminal) gives the best colors.
-
 ### macOS
+
+#### Package manager
 
 ```sh
 brew install zikabyte/tap/slopdown
 ```
 
-Or download `slopdown_<version>_darwin_arm64.tar.gz` (Apple silicon) or `darwin_amd64` (Intel):
+#### Manual
+
+Download `slopdown_<version>_darwin_arm64.tar.gz` (Apple silicon) or `darwin_amd64` (Intel):
 
 ```sh
 tar -xzf slopdown_*_darwin_*.tar.gz
@@ -58,28 +65,42 @@ If macOS blocks a binary you downloaded in the browser, run `xattr -d com.apple.
 
 ### Linux
 
-Download the package for your distribution from the releases page (`amd64` or `arm64`):
+#### Package manager
+
+Download the package for your distribution (`amd64` or `arm64`) and install it:
 
 ```sh
-sudo dpkg -i slopdown_*_linux_amd64.deb                  # Debian, Ubuntu
-sudo rpm -i slopdown_*_linux_amd64.rpm                   # Fedora, RHEL, openSUSE
-sudo apk add --allow-untrusted slopdown_*_linux_amd64.apk  # Alpine
-sudo pacman -U slopdown_*_linux_amd64.pkg.tar.zst        # Arch
+sudo dpkg -i slopdown_*_linux_amd64.deb                     # Debian, Ubuntu
+sudo rpm -i slopdown_*_linux_amd64.rpm                      # Fedora, RHEL, openSUSE
+sudo apk add --allow-untrusted slopdown_*_linux_amd64.apk   # Alpine
+sudo pacman -U slopdown_*_linux_amd64.pkg.tar.zst           # Arch
 ```
 
-Or the plain binary:
+#### Manual
+
+Download `slopdown_<version>_linux_amd64.tar.gz` (or `arm64`):
 
 ```sh
 tar -xzf slopdown_*_linux_*.tar.gz
 sudo mv slopdown /usr/local/bin/
 ```
 
-### With Go
+### Go
 
-On any platform, with Go 1.26 or newer:
+Any platform, with Go 1.26 or newer.
+
+#### go install
 
 ```sh
 go install github.com/zikabyte/slopdown@latest
+```
+
+#### From source
+
+```sh
+git clone https://github.com/Zikabyte/slopdown
+cd slopdown
+go build -o slopdown .
 ```
 
 ## Use
