@@ -69,7 +69,7 @@ var agentNames = map[string]string{
 func agentStatuses(res *scanResult, opts options) []ui.AgentStatus {
 	out := make([]ui.AgentStatus, 0, len(opts.Agents))
 	for _, a := range opts.Agents {
-		st := ui.AgentStatus{Name: agentNames[a]}
+		st := ui.AgentStatus{ID: a, Name: agentNames[a]}
 		if s := res.Summary.ByAgent[a]; s != nil {
 			st.Prompts = s.Prompts
 		}
@@ -82,8 +82,8 @@ func agentStatuses(res *scanResult, opts options) []ui.AgentStatus {
 func demoAgents(r stats.Result) []ui.AgentStatus {
 	claude := r.Prompts * 7 / 10
 	return []ui.AgentStatus{
-		{Name: agentNames[discover.Claude], Prompts: claude},
-		{Name: agentNames[discover.Codex], Prompts: r.Prompts - claude},
+		{ID: discover.Claude, Name: agentNames[discover.Claude], Prompts: claude},
+		{ID: discover.Codex, Name: agentNames[discover.Codex], Prompts: r.Prompts - claude},
 	}
 }
 
