@@ -11,15 +11,18 @@ import (
 
 // Slide 6: a poster. The most-used word is set in giant pixel letters with a
 // drop shadow, a tilted stamp counts how often it came up, and the second and
-// third words sit smaller underneath. Magenta ink on cream paper.
+// third words sit smaller underneath. Hot magenta and cream on deep plum.
 type wordsSlide struct{}
 
 var wordsPalette = Palette{
-	BG:     hex("#F4E6CC"),
-	FG:     hex("#2A1030"),
-	Dim:    hex("#7A5F7E"),
-	Accent: hex("#D6007A"),
+	BG:     hex("#170A1D"),
+	FG:     hex("#F4E6CC"),
+	Dim:    hex("#A58BA9"),
+	Accent: hex("#FF2D95"),
 }
+
+// The drop shadow behind the giant letters.
+var wordsShadow = hex("#6B2A5E")
 
 func (wordsSlide) Name() string            { return "words" }
 func (wordsSlide) Palette(Data) Palette    { return wordsPalette }
@@ -63,7 +66,7 @@ func (wordsSlide) Body(f Frame) string {
 func drawRunnerUp(c *canvas, p Palette, word string, count, rank int, f Frame, y, slot int) {
 	const colW, gap = 26, 6
 	x := (f.W-(2*colW+gap))/2 + slot*(colW+gap)
-	c.text(x, y-1, repeat("━", colW), p.FG, false)
+	c.text(x, y-1, repeat("━", colW), wordsShadow, false)
 	c.text(x, y, fmt.Sprintf("#%d", rank), p.Accent, true)
 	c.text(x+4, y, strings.ToUpper(word), p.FG, true)
 	c.text(x+4, y+1, fmt.Sprintf("%s times", comma(count)), p.Dim, false)
@@ -127,7 +130,7 @@ func drawGiant(c *canvas, p Palette, w stats.WordCount, f Frame, y int) {
 		case lit(px, py):
 			return p.Accent
 		case lit(px-scale, py-scale): // the drop shadow
-			return p.FG
+			return wordsShadow
 		}
 		return nil
 	})
