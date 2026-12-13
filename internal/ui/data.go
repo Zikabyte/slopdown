@@ -8,9 +8,18 @@ import (
 	"github.com/zikabyte/slopdown/internal/water"
 )
 
+// AgentStatus is one line of the welcome checklist. Only counts are kept,
+// never anything from the messages.
+type AgentStatus struct {
+	Name    string // display name, such as "Claude Code"
+	Prompts int    // prompts found in the selected year; zero means not found
+}
+
 // Data is everything the slides show.
 type Data struct {
 	Result      stats.Result
+	Agents      []AgentStatus // the agents that were looked for, in display order
+	Demo        bool          // true when the numbers are built-in samples
 	Slop        stats.Slop
 	MLPerPrompt float64
 	WaterML     float64

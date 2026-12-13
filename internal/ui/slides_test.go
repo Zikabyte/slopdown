@@ -20,7 +20,10 @@ var update = flag.Bool("update", false, "rewrite the golden frames in testdata")
 func testData() Data {
 	r := demo.Result(2026)
 	period := stats.PeriodDays(2026, time.Date(2026, time.December, 13, 12, 0, 0, 0, time.UTC))
-	return NewData(r, stats.DefaultSlopConfig(), 0.26, period)
+	d := NewData(r, stats.DefaultSlopConfig(), 0.26, period)
+	d.Demo = true
+	d.Agents = []AgentStatus{{Name: "Claude Code", Prompts: 930}, {Name: "Codex", Prompts: 399}}
+	return d
 }
 
 var frameSizes = [][2]int{{80, 24}, {100, 30}, {120, 40}, {MinWidth, MinHeight}}

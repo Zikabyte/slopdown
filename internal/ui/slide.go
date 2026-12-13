@@ -27,6 +27,7 @@ type Slide interface {
 // always the last one.
 func Deck() []Slide {
 	return []Slide{
+		welcomeSlide{},
 		hoursSlide{},
 	}
 }
