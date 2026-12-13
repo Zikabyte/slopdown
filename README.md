@@ -24,7 +24,7 @@ Pick your platform. Manual installs use the binaries on the
 
 [Windows Terminal](https://aka.ms/terminal) gives the best colors.
 
-#### Package manager
+#### Package manager (Winget/Scoop)
 
 ```powershell
 # winget
@@ -46,7 +46,7 @@ Download `slopdown_<version>_windows_amd64.zip` (or `arm64`) and unzip it. Put `
 
 ### macOS
 
-#### Package manager
+#### Package manager (Homebrew)
 
 ```sh
 brew install zikabyte/tap/slopdown
