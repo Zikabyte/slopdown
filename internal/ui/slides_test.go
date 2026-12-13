@@ -11,6 +11,7 @@ import (
 
 	"github.com/zikabyte/slopdown/internal/demo"
 	"github.com/zikabyte/slopdown/internal/stats"
+	"github.com/zikabyte/slopdown/internal/water"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden frames in testdata")
@@ -20,7 +21,7 @@ var update = flag.Bool("update", false, "rewrite the golden frames in testdata")
 func testData() Data {
 	r := demo.Result(2026)
 	period := stats.PeriodDays(2026, time.Date(2026, time.December, 13, 12, 0, 0, 0, time.UTC))
-	d := NewData(r, stats.DefaultSlopConfig(), 0.26, period)
+	d := NewData(r, stats.DefaultSlopConfig(), water.DefaultMLPerPrompt, period)
 	d.Demo = true
 	d.Agents = []AgentStatus{{ID: "claude", Name: "Claude Code", Prompts: 930}, {ID: "codex", Name: "Codex", Prompts: 399}}
 	return d

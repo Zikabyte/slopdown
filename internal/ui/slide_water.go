@@ -165,7 +165,9 @@ func waterJoke(ml float64) string {
 		return "Less than a glass. Hardly a flood."
 	case ml < 5_000:
 		return "A few bottles. Nobody is panicking yet."
-	case ml < 50_000:
+	case ml < 20_000:
+		return "Around a bucket. The cloud will survive."
+	case ml < 300_000:
 		return "Enough to refill a few jerrycans."
 	}
 	return "You could fill a kiddie pool. Please don't."
