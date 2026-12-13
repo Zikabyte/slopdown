@@ -38,20 +38,20 @@ type layout struct {
 const cols = 48
 
 var tallLayout = layout{
-	vw: 1080, vh: 1920, u: 19,
+	vw: 1080, vh: 1920, u: 17,
 	wx: 40, wy: 90, ww: 1000, wh: 1760, bar: 60,
-	cx: 84, cw: cols * 19, top: 190,
-	gapPrompt: 2, gapWord: 2, gapSlogan: 3.5, gapTitle: 1.5, gapDesc: 1,
-	tx: 84, ty: 1292, tw: cols * 19, th: 108, gap: 14,
-	footer: true, footerBase: 1818,
+	cx: 132, cw: cols * 17, top: 240,
+	gapPrompt: 2, gapWord: 2, gapSlogan: 3.5, gapTitle: 1.5, gapDesc: 1.4,
+	tx: 132, ty: 1235, tw: cols * 17, th: 104, gap: 18,
+	footer: true, footerBase: 1764,
 }
 
 var wideLayout = layout{
-	vw: 1200, vh: 627, u: 10,
+	vw: 1200, vh: 627, u: 9.5,
 	wx: 14, wy: 14, ww: 1172, wh: 599, bar: 30,
-	cx: 50, cw: cols * 10, top: 56,
-	gapPrompt: 1.2, gapWord: 1.2, gapSlogan: 2, gapTitle: 1, gapDesc: 1.2,
-	tx: 590, ty: 66, tw: 560, th: 114, gap: 18,
+	cx: 62, cw: cols * 9.5, top: 83,
+	gapPrompt: 1.2, gapWord: 1.2, gapSlogan: 2, gapTitle: 1, gapDesc: 1,
+	tx: 580, ty: 104, tw: 558, th: 100, gap: 16,
 }
 
 // gaugeTop is where the gauge starts: under the prompt line, the wordmark and

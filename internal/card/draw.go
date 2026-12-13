@@ -227,7 +227,7 @@ func drawGauge(p *painter, l layout, x, y float64, score int) {
 func drawVerdict(p *painter, l layout, cx, y float64, s stats.Slop, accent color.Color) {
 	u := l.u
 	text := strings.ToUpper(s.Title)
-	size := 3.8 * u
+	size := 3 * u
 	face, text := p.fit(monoHeavy, text, size, size*0.5, l.cw)
 	p.text(text, cx, y+size*0.9, face, accent, 0.5)
 	y += size + l.gapDesc*u
