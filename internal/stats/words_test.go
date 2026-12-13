@@ -57,23 +57,48 @@ func TestCandidateWordsNeverYieldPrivateLookingTokens(t *testing.T) {
 
 func TestWordCounterTop(t *testing.T) {
 	w := NewWordCounter()
-	if word, n := w.Top(); word != "" || n != 0 {
-		t.Errorf("empty counter = (%q, %d)", word, n)
+	if got := w.Top(3); len(got) != 0 {
+		t.Errorf("empty counter = %v", got)
 	}
 	w.Add("please fix the bug")
 	w.Add("please add tests")
 	w.Add("Please, fix it")
-	if word, n := w.Top(); word != "please" || n != 3 {
-		t.Errorf("Top() = (%q, %d), want (please, 3)", word, n)
+	w.Add("refactor bug")
+
+	want := []WordCount{{"please", 3}, {"bug", 2}, {"fix", 2}} // tie: alphabetical
+	if got := w.Top(3); !reflect.DeepEqual(got, want) {
+		t.Errorf("Top(3) = %v, want %v", got, want)
+	}
+	if got := w.Top(1); !reflect.DeepEqual(got, want[:1]) {
+		t.Errorf("Top(1) = %v, want %v", got, want[:1])
+	}
+	if got := w.Top(0); got != nil {
+		t.Errorf("Top(0) = %v, want nil", got)
+	}
+	if got := w.Top(-2); got != nil {
+		t.Errorf("Top(-2) = %v, want nil", got)
+	}
+	if got := w.Top(100); len(got) != 6 { // please, fix, bug, add, tests, refactor
+		t.Errorf("Top(100) returned %d words, want all 6", len(got))
+	}
+}
+
+func TestWordCounterTopFewerThanAsked(t *testing.T) {
+	w := NewWordCounter()
+	w.Add("refactor refactor")
+	got := w.Top(3)
+	if len(got) != 1 || got[0] != (WordCount{"refactor", 2}) {
+		t.Errorf("Top(3) = %v, want just refactor x2", got)
 	}
 }
 
 func TestWordCounterTieGoesToFirstName(t *testing.T) {
 	for i := 0; i < 50; i++ { // map order must not matter
 		w := NewWordCounter()
-		w.Add("zebra apple zebra apple")
-		if word, n := w.Top(); word != "apple" || n != 2 {
-			t.Fatalf("Top() = (%q, %d), want (apple, 2)", word, n)
+		w.Add("zebra apple zebra apple mango mango")
+		want := []WordCount{{"apple", 2}, {"mango", 2}, {"zebra", 2}}
+		if got := w.Top(3); !reflect.DeepEqual(got, want) {
+			t.Fatalf("Top(3) = %v, want %v", got, want)
 		}
 	}
 }

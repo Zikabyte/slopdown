@@ -2,6 +2,7 @@ package stats
 
 import (
 	"math"
+	"reflect"
 	"testing"
 	"time"
 
@@ -223,8 +224,10 @@ func TestRecapTextCounters(t *testing.T) {
 	if res.Apologies != 2 {
 		t.Errorf("Apologies = %d, want 2 (messages, not occurrences)", res.Apologies)
 	}
-	if res.TopWord != "fix" || res.TopWordCount != 3 {
-		t.Errorf("top word = %q x%d, want fix x3", res.TopWord, res.TopWordCount)
+	// fix x3, then a tie at one use each, broken alphabetically: broken, bug.
+	want := []WordCount{{"fix", 3}, {"broken", 1}, {"bug", 1}}
+	if !reflect.DeepEqual(res.TopWords, want) {
+		t.Errorf("TopWords = %v, want %v", res.TopWords, want)
 	}
 }
 
@@ -237,7 +240,7 @@ func TestRecapTextOfOtherRolesIsIgnored(t *testing.T) {
 	tool.Text = "sorry"
 	r.Add(tool)
 	res := r.Result()
-	if res.Thanks != 0 || res.Apologies != 0 || res.TopWord != "" {
+	if res.Thanks != 0 || res.Apologies != 0 || len(res.TopWords) != 0 {
 		t.Errorf("text of non-user events leaked into prompt counters: %+v", res)
 	}
 }

@@ -1,6 +1,7 @@
 package stats
 
 import (
+	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -11,11 +12,17 @@ const (
 	maxWordLetters = 20
 )
 
-// WordCounter finds the single most-used word in prompts.
+// WordCount is one word and how many times it was used.
+type WordCount struct {
+	Word  string
+	Count int
+}
+
+// WordCounter finds the most-used words in prompts.
 //
 // Privacy: this is the one place where words are counted, and the table
-// stays unexported on purpose. The only things that ever leave are the
-// winner and its count, via Top.
+// stays unexported on purpose. The only things that ever leave are the few
+// winners and their counts, via Top.
 type WordCounter struct {
 	counts map[string]int
 }
@@ -32,15 +39,27 @@ func (w *WordCounter) Add(text string) {
 	}
 }
 
-// Top returns the most-used word and how often it appeared. Ties go to the
-// alphabetically first word. An empty counter returns "" and 0.
-func (w *WordCounter) Top() (word string, count int) {
-	for candidate, n := range w.counts {
-		if n > count || (n == count && candidate < word) {
-			word, count = candidate, n
-		}
+// Top returns up to n of the most-used words, the most used first. Ties go
+// to the alphabetically first word. It returns fewer than n when fewer words
+// were seen, and nothing when n is 0 or less.
+func (w *WordCounter) Top(n int) []WordCount {
+	if n <= 0 {
+		return nil
 	}
-	return word, count
+	all := make([]WordCount, 0, len(w.counts))
+	for word, count := range w.counts {
+		all = append(all, WordCount{word, count})
+	}
+	sort.Slice(all, func(i, j int) bool {
+		if all[i].Count != all[j].Count {
+			return all[i].Count > all[j].Count
+		}
+		return all[i].Word < all[j].Word
+	})
+	if len(all) > n {
+		all = all[:n]
+	}
+	return all
 }
 
 // candidateWords returns the lowercase words of a prompt that are fit to be

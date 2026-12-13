@@ -11,6 +11,9 @@ import (
 // session left open overnight does not inflate "hours spent".
 const maxGap = 10 * time.Minute
 
+// topWordsShown is how many most-used words the recap keeps (owner decision).
+const topWordsShown = 3
+
 // Recap collects everything the slides show. Feed it every Event with Add,
 // then read the numbers with Result. It holds counters and timestamps only;
 // the one word it tracks stays inside WordCounter.
@@ -139,9 +142,9 @@ type Result struct {
 	HourPrompts       [24]int
 	BusiestHour       int // hour with the most prompts, -1 when there are none
 
-	// Slide 6: the single most-used word in prompts.
-	TopWord      string
-	TopWordCount int
+	// Slide 6: the three most-used words in prompts, most used first. There
+	// are fewer when fewer usable words were seen.
+	TopWords []WordCount
 
 	// Slide 8: other stats. Apologies counts assistant messages; the rest
 	// count your prompts. LongestStreak is the longest run of days in a row
@@ -211,7 +214,7 @@ func (r *Recap) Result() Result {
 	res.Apologies = r.apologies
 	res.Thanks = r.thanks
 	res.AllCaps = r.allCaps
-	res.TopWord, res.TopWordCount = r.words.Top()
+	res.TopWords = r.words.Top(topWordsShown)
 
 	res.FavoriteModel, res.ModelShare = FavoriteModel(r.models)
 	res.TopLanguage, res.LanguageShare = TopLanguage(r.languages)

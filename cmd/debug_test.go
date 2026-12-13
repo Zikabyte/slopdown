@@ -90,7 +90,7 @@ func TestScanOneFile(t *testing.T) {
 func recapFixtureHome(t *testing.T) string {
 	home := t.TempDir()
 	writeLog(t, home, ".claude/projects/p/s1.jsonl",
-		`{"type":"user","sessionId":"s1","timestamp":"2026-06-15T12:00:00Z","message":{"content":"zebra zebra zebra please"}}`,
+		`{"type":"user","sessionId":"s1","timestamp":"2026-06-15T12:00:00Z","message":{"content":"zebra zebra zebra please mango mango"}}`,
 		`{"type":"assistant","sessionId":"s1","timestamp":"2026-06-15T12:01:00Z","message":{"id":"m1","model":"model-a","content":[`+
 			`{"type":"text","text":"Sorry about that."},`+
 			`{"type":"tool_use","id":"t1","name":"Edit","input":{"file_path":"/secret/app.go"}}]}}`,
@@ -98,7 +98,7 @@ func recapFixtureHome(t *testing.T) string {
 	return home
 }
 
-func TestDebugRecapHidesTheTopWordByDefault(t *testing.T) {
+func TestDebugRecapHidesTheTopWordsByDefault(t *testing.T) {
 	opts, _ := buildOptions(2026, "all", water.DefaultMLPerPrompt)
 	res := scanHome(recapFixtureHome(t), opts)
 
@@ -106,14 +106,16 @@ func TestDebugRecapHidesTheTopWordByDefault(t *testing.T) {
 	writeDebug(&hidden, res, opts, false)
 	writeDebug(&shown, res, opts, true)
 
-	if strings.Contains(hidden.String(), "zebra") {
-		t.Errorf("the word leaked without --show-top-word:\n%s", hidden.String())
+	for _, word := range []string{"zebra", "mango", "please"} {
+		if strings.Contains(hidden.String(), word) {
+			t.Errorf("%q leaked without --show-top-words:\n%s", word, hidden.String())
+		}
 	}
-	if !strings.Contains(hidden.String(), "used 3 times (add --show-top-word to see it)") {
-		t.Errorf("missing hidden-word line:\n%s", hidden.String())
+	if !strings.Contains(hidden.String(), "used 3, 2, 1 times (add --show-top-words to see them)") {
+		t.Errorf("missing hidden-words line:\n%s", hidden.String())
 	}
-	if !strings.Contains(shown.String(), `"zebra", 3 times`) {
-		t.Errorf("the word should show with --show-top-word:\n%s", shown.String())
+	if !strings.Contains(shown.String(), `"zebra" x3, "mango" x2, "please" x1`) {
+		t.Errorf("the words should show with --show-top-words:\n%s", shown.String())
 	}
 	if strings.Contains(shown.String(), "secret") {
 		t.Errorf("a file path leaked:\n%s", shown.String())

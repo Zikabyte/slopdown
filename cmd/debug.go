@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -27,7 +28,7 @@ var debugCmd = &cobra.Command{
 
 func init() {
 	debugCmd.Flags().String("file", "", "parse just this one log file (needs --agent claude or codex)")
-	debugCmd.Flags().Bool("show-top-word", false, "also print the most-used word (off by default: debug prints counts only)")
+	debugCmd.Flags().Bool("show-top-words", false, "also print the most-used words (off by default: debug prints counts only)")
 	rootCmd.AddCommand(debugCmd)
 }
 
@@ -37,7 +38,7 @@ func runDebug(c *cobra.Command, args []string) error {
 		return err
 	}
 	file, _ := c.Flags().GetString("file")
-	showWord, _ := c.Flags().GetBool("show-top-word")
+	showWord, _ := c.Flags().GetBool("show-top-words")
 
 	var res *scanResult
 	if file != "" {
@@ -195,12 +196,20 @@ func writeDebugRecap(w io.Writer, r stats.Result, opts options, showWord bool) {
 	fmt.Fprintf(w, "5 water wasted:      %s at %v mL per prompt (%s)\n", water.Format(ml), opts.WaterPerPrompt, water.Comparison(ml))
 
 	switch {
-	case r.TopWord == "":
-		fmt.Fprintln(w, "6 most-used word:    none")
+	case len(r.TopWords) == 0:
+		fmt.Fprintln(w, "6 most-used words:   none")
 	case showWord:
-		fmt.Fprintf(w, "6 most-used word:    %q, %d times\n", r.TopWord, r.TopWordCount)
+		parts := make([]string, len(r.TopWords))
+		for i, tw := range r.TopWords {
+			parts[i] = fmt.Sprintf("%q x%d", tw.Word, tw.Count)
+		}
+		fmt.Fprintf(w, "6 most-used words:   %s\n", strings.Join(parts, ", "))
 	default:
-		fmt.Fprintf(w, "6 most-used word:    used %d times (add --show-top-word to see it)\n", r.TopWordCount)
+		counts := make([]string, len(r.TopWords))
+		for i, tw := range r.TopWords {
+			counts[i] = strconv.Itoa(tw.Count)
+		}
+		fmt.Fprintf(w, "6 most-used words:   used %s times (add --show-top-words to see them)\n", strings.Join(counts, ", "))
 	}
 
 	if r.Sessions > 0 {
@@ -245,7 +254,7 @@ func slideReadiness(r stats.Result) []slideCheck {
 		check(r.LanguageEdits > 0, "4 Your top programming language",
 			fmt.Sprintf("%s edits to programming-language files found", formatInt(r.LanguageEdits)), "no edits to programming-language files found"),
 		check(r.Prompts > 0, "5 Estimated water wasted", "prompt count found", "no prompts found"),
-		check(r.TopWord != "", "6 Your most-used word", "a usable word found", "no usable word found"),
+		check(len(r.TopWords) > 0, "6 Your most-used words", fmt.Sprintf("%d usable word(s) found", len(r.TopWords)), "no usable word found"),
 		check(r.Sessions > 0 && r.BusiestHour >= 0, "7 Late-night coding sessions", "sessions and prompt hours found", "no sessions with prompts"),
 		check(r.Prompts > 0 && r.Assistants > 0, "8 Other stats", "prompts and assistant messages found", "prompts or assistant messages missing"),
 		check(r.Prompts > 0, "9 Your Slop Index", "all four ingredients can be computed", "no prompts, nothing to score"),
