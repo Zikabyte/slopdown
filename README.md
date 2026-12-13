@@ -4,7 +4,7 @@
 
 **Your vibe coding year, unwrapped.**
 
-Turn your local AI coding-agent logs into a terminal slideshow and a share card.
+Turn your local AI coding-agent logs into a Spotify Wrapped-style terminal slideshow and a share card.
 
 [![CI](https://github.com/Zikabyte/slopdown/actions/workflows/ci.yml/badge.svg)](https://github.com/Zikabyte/slopdown/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Zikabyte/slopdown?sort=semver)](https://github.com/Zikabyte/slopdown/releases)
@@ -134,9 +134,13 @@ or stored: only numbers, model names, language names and your three most-used wo
 A parody, for fun. The numbers (the water estimate included) are rough, and slopdown is not affiliated with any
 AI vendor. The mascot and language logos are our own pixel drawings, not official artwork.
 
+<div align="center">
+
 Built with [Bubble Tea](https://github.com/charmbracelet/bubbletea),
 [Lip Gloss](https://github.com/charmbracelet/lipgloss), [Cobra](https://github.com/spf13/cobra) and
 [gg](https://github.com/fogleman/gg). The card uses [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (SIL
 OFL).
 
 [MIT](LICENSE) © Zikabyte
+
+</div>
