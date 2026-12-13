@@ -13,7 +13,8 @@ func TestEstimate(t *testing.T) {
 		{100, 0, 0},
 		{100, -1, 0},
 		{1000, 0.26, 260},
-		{487, DefaultMLPerPrompt, 126.62},
+		{487, 0.26, 126.62},
+		{487, DefaultMLPerPrompt, 2435},
 		{10, 50, 500},
 	}
 	for _, tc := range tests {

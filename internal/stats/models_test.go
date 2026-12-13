@@ -32,3 +32,32 @@ func TestFavoriteModel(t *testing.T) {
 		})
 	}
 }
+
+func TestTopModels(t *testing.T) {
+	tests := []struct {
+		name string
+		in   ModelCounts
+		n    int
+		want []ModelShare
+	}{
+		{"empty", ModelCounts{}, 3, nil},
+		{"one", ModelCounts{"a": 4}, 3, []ModelShare{{"a", 1}}},
+		{"order and share", ModelCounts{"a": 1, "b": 6, "c": 3}, 3, []ModelShare{{"b", 0.6}, {"c", 0.3}, {"a", 0.1}}},
+		{"cut to n keeps shares of the whole", ModelCounts{"a": 1, "b": 1, "c": 2}, 2, []ModelShare{{"c", 0.5}, {"a", 0.25}}},
+		{"tie goes to the first name", ModelCounts{"b": 2, "a": 2}, 3, []ModelShare{{"a", 0.5}, {"b", 0.5}}},
+		{"zero counts ignored", ModelCounts{"a": 0, "b": 2}, 3, []ModelShare{{"b", 1}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := TopModels(tc.in, tc.n)
+			if len(got) != len(tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+			for i := range got {
+				if got[i].Name != tc.want[i].Name || math.Abs(got[i].Share-tc.want[i].Share) > 1e-9 {
+					t.Fatalf("got %v, want %v", got, tc.want)
+				}
+			}
+		})
+	}
+}

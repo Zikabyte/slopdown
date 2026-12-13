@@ -69,7 +69,7 @@ Constraints
 
 - Truecolor first, with graceful fallback to 256 and 16 colors. Respect `NO_COLOR`.
 - Must look right at 80x24 and adapt when the terminal is resized.
-- Animations are short, skippable with any key, and can be turned off. **[OPEN]** (flag name)
+- Animations are short, skippable with any key, and can be turned off with `--no-animation`. **[CALL]** Flag name chosen by the assistant.
 - The PNG share card uses the same visual language as the finale.
 
 Visual identity sketches:
@@ -78,22 +78,26 @@ Visual identity sketches:
 | --- | ----------------------------- | --------------------------------------------------------------------------------- |
 | 1   | Hours spent with AI           | Big block-digit counter that counts up, clock or hourglass motif                  |
 | 2   | Your activity this year       | Contribution-graph grid that fills in cell by cell, green shades                  |
-| 3   | Your favorite model           | Podium or trophy, winner name in large letters, share-of-usage bar                |
-| 4   | Your top programming language | File-extension badge in the language's own color, share of edits as a bar         |
+| 3   | Your favorite model           | Three-place podium (2-1-3) with the agent icon above each model, share-of-usage bar for the winner |
+| 4   | Your most vibed programming language | Pixel logo of the language, whole slide tinted in the language's own color, share of edits as a bar |
 | 5   | Estimated water wasted        | Blue palette, a glass that fills up as the number appears                         |
-| 6   | Your most-used words          | The top word in huge type with its count stamped next to it, #2 and #3 smaller    |
+| 6   | Your most-used words          | Dark plum poster: the top word in giant pixel letters with a drop shadow and a tilted count stamp, #2 and #3 smaller |
 | 7   | Late-night coding sessions    | Dark night sky with moon and stars, a 24-hour strip with the busiest hour glowing |
-| 8   | Other stats                   | Printed like a receipt, four line items and a total                               |
-| 9   | Your Slop Index               | Most dramatic slide: a gauge that fills to the score, then the title is revealed  |
+| 8   | Other stats                   | Dark thermal receipt that prints line by line, four line items and a total        |
+| 9   | Your Slop Index               | Most dramatic slide: a half-circle gauge that fills to the score, then the title decodes out of noise |
 
 Slides appear in this order. **The Slop Index is always the last slide (the finale).**
+
+**Closing slide.** After the Slop Index there is a closing slide (not one of the nine recap slides, not on the share card): the Matrix look of the welcome slide (green on black, the rain thins out, a short sign-off log), "STAY TUNED FOR SLOPDOWN" decoding out of noise and next year's number rolling over like an odometer, then three share keys, shown as terminal prompt lines, for a card in the shape of each platform: `1`/`i` Instagram 1080x1350, `2`/`l` LinkedIn 1200x627, `3`/`x` X 1600x900. The file is saved in the current folder and the status line shows its name. **[CALL]** The Slop Index is still the last of the nine data slides; this slide is an epilogue, like the welcome is a prologue. Until the PNG card exists (milestone 5) the keys show "coming in the next update". `slopdown export --format instagram|linkedin|x` will do the same from the command line. PNG library decided by the owner: `fogleman/gg` with the Go fonts embedded through `golang.org/x/image/font/gofont` (to be added in milestone 5).
+
+**Welcome slide.** Before slide 1 there is a Matrix-style boot screen (not one of the nine recap slides, and not on the share card, green on black): digital rain, a short typed boot log, then the SLOPDOWN wordmark decoding out of noise, the slogan "Your vibe coding year, unwrapped.", a two-line explanation, the year, and a checklist of the agents that were looked for. Per agent it shows a check and the prompt count for the year, or a cross and "not found" when no prompts exist. Each agent has a small character-art icon (the Claude Code mascot and a terminal-prompt box for Codex), our own approximations and not official logos. The README disclaimer must cover them. Only counts are shown. **[CALL]** "Detected" means prompts found in the selected year, not just a log folder. With `--demo` it says demo data.
 
 | #   | On-screen label                      | Shown as                                                       | Data needed                                     | MVP |
 | --- | ------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------- | --- |
 | 1   | **Hours spent with AI this year**    | total hours, e.g. `~412 h`                                     | session durations (see 4.4)                     | yes |
 | 2   | **Your activity this year**          | GitHub-style heatmap, one cell per day, shaded by prompt count | timestamps                                      | yes |
 | 3   | **Your favorite model this year**    | model name, plus how much of your usage it had                 | model name per assistant message                | yes |
-| 4   | **Your top programming language**    | language name and share of edits                               | file extensions in the agent's edit/write calls | yes |
+| 4   | **Your most vibed programming language** | language name and share of edits                               | file extensions in the agent's edit/write calls | yes |
 | 5   | **Estimated water wasted this year** | one number with a tilde, e.g. `~5 L`                           | prompt count (see 4.3)                          | yes |
 | 6   | **Your most-used words in prompts**  | the top 3 words, each with its count                           | user text, stopword-filtered (see 10)           | yes |
 | 7   | **Late-night coding sessions**       | sessions after midnight, busiest hour                          | timestamps                                      | yes |
@@ -106,7 +110,7 @@ The share card (PNG) is made from the finale: it shows the Slop Index and title,
 
 ### 4.2 Slop Index
 
-The finale and climax of the slideshow (the last slide). A parody score from 0 to 100 (higher means more slop), labeled as parody in the UI. It is built only from signals already computed for other slides, so it needs nothing extra from the logs.
+The finale and climax of the slideshow (the last slide). A parody score from 0 to 100 (higher means more slop), labeled as parody in the README, not in the finale itself (see below). It is built only from signals already computed for other slides, so it needs nothing extra from the logs.
 
 **Formula (weights decided by the owner):**
 
@@ -117,7 +121,7 @@ Each component is its raw value divided by its "full" value, clamped to the rang
 | Component        | What it measures                                                                             | Weight | Counts as 1.0 at **[CALL]** |
 | ---------------- | -------------------------------------------------------------------------------------------- | ------ | --------------------------- |
 | I, Intensity     | average hours spent with AI per active day                                                   | 30     | 4 hours or more             |
-| C, Consistency   | active days divided by days in the selected year (for the current year, days elapsed so far) | 30     | 35% of days or more         |
+| C, Consistency   | active days divided by days since your first prompt of the year (to the end of the year, or today for the current year) | 30     | 35% of days or more         |
 | P, Short prompts | share of your prompts shorter than 4 words                                                   | 30     | 20% or more                 |
 | L, Late night    | share of sessions that start between 00:00 and 04:59 local time                              | 10     | 20% or more                 |
 
@@ -125,9 +129,10 @@ Notes:
 
 - An active day is a day with at least one prompt from you.
 - The "full" values are first guesses. Tune them against real logs at milestone 3. Weights and thresholds live in one config struct.
-- The finale shows the score, the title, and two or three of the strongest components in plain words (for example "Late-night sessions: 22%"), so the number is never a mystery. The score is a joke and is never presented as science.
+- The finale shows the score, the title, and two or three of the strongest components in plain words (for example "Late-night sessions: 22%"), so the number is never a mystery. The score is a joke and is never presented as science. **[CALL]** The owner decided on 2026-12-13 that the finale does not print a "parody, not science" line: everyone knows it is unserious. The water slide keeps its "rough estimate, not science" note.
 - The AI's apology count stays on the misc slide and is not part of the score.
 - **[CALL]** Only sessions with at least one prompt count toward the Late night share. A session starts at its first event. The title bands are [from, next from): 0-19, 20-39, 40-59, 60-79, 80-100, because the table above overlaps at the edges.
+- **[CALL]** Decided by the owner on 2026-12-13: Consistency counts from the first prompt of the year, not from 1 January, so a late starter (or logs that only begin mid-year) is not scored as inconsistent for months with no data. `stats.PeriodDays(Result, now)` does the counting.
 - Weights and thresholds live in `stats.SlopConfig` (`DefaultSlopConfig`). The table above holds the tuned values. The first guesses (6 h, 60%, 40%, 30%) were too high: a heavy user scored as a light one (26, "Side-Prompter"), so they were lowered on 2026-12-13.
 
 **Titles.** Neutral on purpose, with no shared theme. Each has a one-line description shown under it. Chosen by the owner.
@@ -143,8 +148,8 @@ Notes:
 ### 4.3 Estimated water wasted
 
 - Shown as **one number with a tilde** (e.g. `~5 L`), labeled "Estimated water wasted this year", with a small note under it: "rough estimate, not science".
-- Formula: `prompt count x water per prompt`. Default water per prompt: **0.26 mL**, Google's published figure for a median Gemini text prompt. **[CALL]** Chosen because it is the only figure published by a vendor, so it is the most defensible default. Caveats to keep in the README: it covers data-center cooling only, critics say it omits indirect water from electricity, and an earlier academic estimate was about 50 mL per prompt (roughly 200x higher).
-- Agent coding sessions are heavier than a median text prompt, so the number is crude by nature. Make the constant overridable with `--water-per-prompt <mL>` so users can plug in a higher estimate.
+- Formula: `prompt count x water per prompt`. Default water per prompt: **5 mL**. **[CALL]** Changed by the owner on 2026-12-13: the earlier default of 0.26 mL is Google's published figure for a median Gemini chat prompt, which is far too low for a coding-agent prompt (one prompt triggers many model calls). Nobody publishes a figure for agents; people quote roughly 1 to 5 mL for a short exchange and tens of mL for heavy multi-file tasks, so 5 mL is a round, deliberately rough number. Caveats to keep in the README: it is a guess, not a vendor figure; the 0.26 mL figure covers data-center cooling only and critics say it omits indirect water from electricity; an earlier academic estimate was about 50 mL per prompt.
+- Agent coding sessions are heavier than a median text prompt, so the number is crude by nature. Make the constant overridable with `--water-per-prompt <mL>` so users can plug in their own estimate.
 - Convert large values to friendly units (glass, bottle, jerrycan, kiddie pool) as a secondary line. Unit table lives in code, easy to extend.
 - **[CALL]** Unit sizes in `internal/water`: glass 250 mL, bottle 500 mL, jerrycan 20 L, kiddie pool 300 L. `--water-per-prompt` must be above 0.
 - What counts as "a prompt": user messages (low count, simple)
@@ -153,8 +158,8 @@ Notes:
 ### 4.4 Definitions for the new slides
 
 - **Hours spent with AI:** sum of the time between consecutive events inside a session, with each gap **capped at 10 minutes** so a session left open overnight does not inflate the total. Shown as hours, with a friendly comparison underneath (e.g. "about N movies").
-- **Activity heatmap:** one cell per calendar day of the selected year, in the user's local time zone, shaded by number of prompts. Renders as colored blocks with Lip Gloss; seven rows (weekdays) by about 53 columns (weeks). Must still be readable in a narrow terminal (fallback: show by month).
-- **Top programming language:** map the file extension of every file the agent edited or wrote to a language name (`.go` -> Go, `.py` -> Python, ...). Only the language name and percentage are shown. File names and paths are never shown. Extension map lives in one file and is easy to extend. Needs verification against the real log format.
+- **Activity heatmap:** one cell per calendar day of the selected year, in the user's local time zone, shaded by number of prompts. Renders as colored blocks with Lip Gloss; seven rows (weekdays) by about 53 columns (weeks). Must still be readable in a narrow terminal. **[CALL]** No month fallback is needed: with one-column cells the grid is about 58 columns wide, and the minimum terminal width is 64. Cells are two columns wide when the terminal has room.
+- **Top programming language:** map the file extension of every file the agent edited or wrote to a language name (`.go` -> Go, `.py` -> Python, ...). Only the language name and percentage are shown. File names and paths are never shown. Extension map lives in one file and is easy to extend. Needs verification against the real log format. **[CALL]** The slide shows a logo of the language, drawn by us as a 14x14 pixel picture in half-block characters (our own simplified drawings, not official artwork; the README disclaimer must cover them). Languages without a drawing get a tile in the language color with a two-letter code, so every language has a picture. Colors and logos live in `internal/ui` (`langcolors.go`, `logos.go`).
 - **Most-used words in prompts:** the top three, each a single word (owner decision, 2026-12-13; it was one word before). Lowercase, letters only, at least 3 characters, stopwords removed (English and Indonesian lists), no words that look like identifiers or secrets. Computed in memory; only the top three words and their counts leave the aggregation step.
 - Top language, decided by the owner: only programming languages count (code plus HTML/CSS). Markdown, TXT, JSON, YAML and SVG are ignored. The parser keeps the lowercase extension only, never the path. Claude Code: `Edit`, `Write`, `MultiEdit`, `NotebookEdit` calls. Codex: the `*** Add File:` and `*** Update File:` headers of the patch passed to the `exec` tool.
 - **[CALL]** Hours: every event of a session counts, tool calls too, and timestamps are sorted per session before gaps are measured. Sessions of two agents running at the same time add up.
@@ -173,6 +178,8 @@ One slide, four plain lines, each with a short joke underneath:
 
 All text matchers live in one file (`internal/stats/matchers.go`) as plain lists so they are easy to edit and test.
 
+**[CALL]** The slide looks like a till receipt with the four items and a TOTAL. The total adds up apologies, thank-yous and ALL CAPS prompts; the streak is in days and is not part of it. `stats.Result` also carries `TopModels` (the three most-used models with their shares) for the podium on slide 3, while `FavoriteModel` stays the winner. In the debug build `debug render --slide N` counts the welcome slide as slide 1, so the Slop Index is `--slide 10`.
+
 ### 4.6 `slopdown debug` (developer only)
 
 Diagnostics for the owner while building. It is compiled **only** with the `debug` build tag, so normal builds, `go install`, and releases do not contain it, and `slopdown --help` never lists it. `doctor` is for users ("were my logs found?"). `debug` is for the developer ("what exactly did the parser see?").
@@ -185,6 +192,7 @@ Output, all counts, dates, names and folder paths, never message text:
 - Time taken to discover and parse.
 - Respects `--agent` and `--year`.
 - `--file <path>` parses one log file (needs `--agent claude` or `codex`). `--show-top-words` also prints the most-used words; without it only their counts are shown.
+- `debug render --slide N [--t 0..1] [--width W --height H] [--plain]` prints one slide frame of the demo data. `debug logos [--lang Go] [--plain] [--keys]` shows every language logo (all languages of the extension map) for auditing.
 
 A "prompt" is a message you typed, not a tool result or a system message.
 
@@ -248,7 +256,7 @@ Rules:
 - CLI: `github.com/spf13/cobra`.
 - TUI: Bubble Tea **v2** (`charm.land/bubbletea/v2`) and Lip Gloss **v2** (`charm.land/lipgloss/v2`). Many tutorials online use v1; follow the v2 docs and upgrade guide.
 - zstd: `github.com/klauspost/compress/zstd`.
-- PNG: **[OPEN]** `fogleman/gg` vs `golang.org/x/image/font` + `image/draw`. Decide when we reach milestone 6.
+- PNG: `fogleman/gg` with embedded Go fonts (`golang.org/x/image/font/gofont`), decided by the owner on 2026-12-13. Added in the share-card milestone.
 - Release: GoReleaser (Windows/macOS/Linux binaries, Homebrew tap, `go install`).
 - Demo GIF: VHS (Charm).
 

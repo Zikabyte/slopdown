@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+
+	"github.com/zikabyte/slopdown/internal/water"
 )
 
 func TestReadOptions(t *testing.T) {
@@ -61,7 +63,7 @@ func TestReadOptionsWaterPerPrompt(t *testing.T) {
 		want    float64
 		wantErr string
 	}{
-		{"default is the published figure", nil, 0.26, ""},
+		{"default is the agent estimate", nil, water.DefaultMLPerPrompt, ""},
 		{"override", []string{"--water-per-prompt", "50"}, 50, ""},
 		{"fraction", []string{"--water-per-prompt", "0.5"}, 0.5, ""},
 		{"zero is refused", []string{"--water-per-prompt", "0"}, 0, "must be above 0"},

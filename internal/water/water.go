@@ -10,9 +10,12 @@ import (
 	"strings"
 )
 
-// DefaultMLPerPrompt is Google's published figure for a median Gemini text
-// prompt, in millilitres (data-center cooling only). Users can override it.
-const DefaultMLPerPrompt = 0.26
+// DefaultMLPerPrompt is a rough guess for one prompt to a coding agent, in
+// millilitres. A prompt to an agent triggers many model calls, so it costs far
+// more than a chat message (Google's published median for a text prompt is
+// only 0.26 mL). Nobody publishes a figure for agents, so this is a round
+// number in the range people quote, and users can override it.
+const DefaultMLPerPrompt = 5
 
 // Estimate returns the water use in millilitres.
 func Estimate(prompts int, mlPerPrompt float64) float64 {

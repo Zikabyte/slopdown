@@ -131,7 +131,7 @@ func TestDebugRecapSection(t *testing.T) {
 		"== Recap (the numbers behind each slide) ==",
 		"3 favorite model:    model-a (100% of usage)",
 		"4 top language:      Go (100% of 1 edits)",
-		"5 water wasted:      ~0 mL at 0.26 mL per prompt (less than a glass of water)",
+		"5 water wasted:      ~5 mL at 5 mL per prompt (less than a glass of water)",
 		"8 other stats:       1 apologies, 0 thank-yous, 0 ALL CAPS, longest streak 1 days",
 		"9 slop index:",
 		"ok   4 Your top programming language",

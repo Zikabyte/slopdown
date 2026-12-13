@@ -155,21 +155,33 @@ func TestTitleFor(t *testing.T) {
 
 func TestPeriodDays(t *testing.T) {
 	now := time.Date(2026, time.December, 13, 15, 0, 0, 0, time.UTC) // day 347
+	// days builds a DayPrompts slice with one prompt on each given day index.
+	days := func(year int, active ...int) []int {
+		d := make([]int, daysInYear(year))
+		for _, i := range active {
+			d[i] = 1
+		}
+		return d
+	}
 	tests := []struct {
-		year int
+		name string
+		r    Result
 		want int
 	}{
-		{2025, 365},
-		{2024, 366},
-		{2026, 347}, // current year: days so far, today included
-		{2027, 365}, // future year: nothing happened yet, use the whole year
+		{"past year from Jan 1st", Result{Year: 2025, DayPrompts: days(2025, 0)}, 365},
+		{"past leap year from Jan 1st", Result{Year: 2024, DayPrompts: days(2024, 0)}, 366},
+		{"past year starting in October", Result{Year: 2025, DayPrompts: days(2025, 274, 300)}, 91},
+		{"current year starting in July", Result{Year: 2026, DayPrompts: days(2026, 181)}, 166},
+		{"current year, first prompt today", Result{Year: 2026, DayPrompts: days(2026, 346)}, 1},
+		{"no prompts: the whole period", Result{Year: 2026, DayPrompts: days(2026)}, 347},
+		{"future year with no prompts", Result{Year: 2027, DayPrompts: days(2027)}, 365},
 	}
 	for _, tc := range tests {
-		if got := PeriodDays(tc.year, now); got != tc.want {
-			t.Errorf("PeriodDays(%d) = %d, want %d", tc.year, got, tc.want)
+		if got := PeriodDays(tc.r, now); got != tc.want {
+			t.Errorf("%s: PeriodDays = %d, want %d", tc.name, got, tc.want)
 		}
 	}
-	if got := PeriodDays(2026, time.Date(2026, time.January, 1, 0, 5, 0, 0, time.UTC)); got != 1 {
+	if got := PeriodDays(Result{Year: 2026, DayPrompts: days(2026, 0)}, time.Date(2026, time.January, 1, 0, 5, 0, 0, time.UTC)); got != 1 {
 		t.Errorf("on Jan 1st PeriodDays = %d, want 1", got)
 	}
 }
