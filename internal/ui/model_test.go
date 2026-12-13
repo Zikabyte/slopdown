@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -117,4 +118,62 @@ func TestRenderFrameSize(t *testing.T) {
 			}
 		}
 	}
+}
+
+func key(t *testing.T, m Model, text string) Model {
+	t.Helper()
+	next, _ := m.Update(tea.KeyPressMsg{Code: rune(text[0]), Text: text})
+	return next.(Model)
+}
+
+func TestShareKeysOnTheClosingSlide(t *testing.T) {
+	slides := []Slide{fakeSlide{"a", 0}, fakeSlide{"outro", 0}}
+
+	t.Run("not available yet", func(t *testing.T) {
+		m := NewModel(slides, Data{}, Options{})
+		m = press(t, m, "right")
+		m = key(t, m, "1")
+		if m.status != ExportSoon {
+			t.Fatalf("status = %q, want the coming-soon message", m.status)
+		}
+	})
+
+	t.Run("saves in the format of the key", func(t *testing.T) {
+		var got []string
+		export := func(f ShareFormat) (string, error) {
+			got = append(got, f.ID)
+			return "slopdown-" + f.ID + ".png", nil
+		}
+		m := NewModel(slides, Data{}, Options{Export: export})
+		m = press(t, m, "right")
+		for _, k := range []string{"1", "2", "3", "i", "l", "x"} {
+			m = key(t, m, k)
+		}
+		want := "instagram linkedin x instagram linkedin x"
+		if strings.Join(got, " ") != want {
+			t.Fatalf("formats = %v, want %s", got, want)
+		}
+		if m.status != "Saved slopdown-x.png" {
+			t.Fatalf("status = %q", m.status)
+		}
+	})
+
+	t.Run("an error is reported, not fatal", func(t *testing.T) {
+		export := func(ShareFormat) (string, error) { return "", errors.New("disk is full") }
+		m := NewModel(slides, Data{}, Options{Export: export})
+		m = press(t, m, "right")
+		m = key(t, m, "2")
+		if !strings.Contains(m.status, "Could not save") || !strings.Contains(m.status, "disk is full") {
+			t.Fatalf("status = %q", m.status)
+		}
+	})
+
+	t.Run("share keys do nothing on other slides", func(t *testing.T) {
+		called := false
+		m := NewModel(slides, Data{}, Options{Export: func(ShareFormat) (string, error) { called = true; return "", nil }})
+		m = key(t, m, "1")
+		if called || m.status != "" {
+			t.Fatal("share keys must only work on the closing slide")
+		}
+	})
 }

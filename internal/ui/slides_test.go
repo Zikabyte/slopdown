@@ -197,3 +197,18 @@ func TestGoldenFrames(t *testing.T) {
 		}
 	}
 }
+
+func TestOutroShowsTheStatusAndTheNextYear(t *testing.T) {
+	d := testData()
+	d.Status = "Saved slopdown-2026-x.png"
+	slides := Deck()
+	out := Plain(RenderFrame(slides, d, len(slides)-1, 80, 24, 1))
+	if !strings.Contains(out, "Saved slopdown-2026-x.png") {
+		t.Error("the status line is missing")
+	}
+	for _, want := range []string{"[1] Instagram", "[2] LinkedIn", "[3] X", "1080×1350", "S T A Y   T U N E D"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("closing slide is missing %q", want)
+		}
+	}
+}

@@ -21,6 +21,7 @@ type Data struct {
 	Result      stats.Result
 	Agents      []AgentStatus // the agents that were looked for, in display order
 	Demo        bool          // true when the numbers are built-in samples
+	Status      string        // a short message for the closing slide, such as where a card was saved
 	Slop        stats.Slop
 	MLPerPrompt float64
 	WaterML     float64

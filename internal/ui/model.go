@@ -13,6 +13,9 @@ const tickEvery = 33 * time.Millisecond
 type Options struct {
 	// NoAnimation shows every slide in its finished state right away.
 	NoAnimation bool
+	// Export saves a share card in the given format and returns the file name.
+	// It is nil while saving is not available.
+	Export func(f ShareFormat) (string, error)
 }
 
 type tickMsg time.Time
@@ -26,6 +29,7 @@ type Model struct {
 	w, h    int
 	started time.Time // when the current slide appeared
 	now     time.Time
+	status  string // result of the last share attempt
 }
 
 // NewModel starts on the first slide.
@@ -99,6 +103,12 @@ func (m Model) key(k string) (tea.Model, tea.Cmd) {
 	if len(m.slides) == 0 {
 		return m, nil
 	}
+	// On the closing slide the share keys save a card.
+	if m.slides[m.index].Name() == "outro" {
+		if sf, ok := ShareFormatForKey(k); ok {
+			return m.share(sf), nil
+		}
+	}
 	// The first key press during an animation only finishes it, so a quick
 	// reader never has to sit through the show.
 	switch k {
@@ -120,9 +130,23 @@ func (m Model) key(k string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// share saves a card in the given format and remembers what to tell the user.
+func (m Model) share(sf ShareFormat) Model {
+	m = m.skip()
+	if m.opts.Export == nil {
+		m.status = ExportSoon
+		return m
+	}
+	path, err := m.opts.Export(sf)
+	m.status = ExportStatus(path, err)
+	return m
+}
+
 // View draws the current slide.
 func (m Model) View() tea.View {
-	v := tea.NewView(RenderFrame(m.slides, m.data, m.index, m.w, m.h, m.progress()))
+	d := m.data
+	d.Status = m.status
+	v := tea.NewView(RenderFrame(m.slides, d, m.index, m.w, m.h, m.progress()))
 	v.AltScreen = true
 	return v
 }
