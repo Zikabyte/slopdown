@@ -50,6 +50,8 @@ func runDebugRender(c *cobra.Command, args []string) error {
 	}
 	res := demo.Result(opts.Year)
 	data := ui.NewData(res, stats.DefaultSlopConfig(), opts.WaterPerPrompt, stats.PeriodDays(res.Year, time.Now()))
+	data.Demo = true
+	data.Agents = demoAgents(res)
 	out := ui.RenderFrame(slides, data, n-1, w, h, t)
 	if plain {
 		out = ui.Plain(out)
