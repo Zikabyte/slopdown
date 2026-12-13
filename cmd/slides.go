@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/zikabyte/slopdown/internal/card"
 	"github.com/zikabyte/slopdown/internal/demo"
 	"github.com/zikabyte/slopdown/internal/discover"
 	"github.com/zikabyte/slopdown/internal/stats"
@@ -34,6 +35,21 @@ func runSlides(c *cobra.Command, args []string) error {
 		return errors.New("slopdown draws slides, so it needs a real terminal. Run it without a pipe or redirect")
 	}
 
+	data, err := loadData(opts, useDemo)
+	if err != nil {
+		return err
+	}
+	// The share keys on the closing slide save a card next to where you ran
+	// slopdown.
+	save := func(f card.Format) (string, error) {
+		return card.Save(".", cardInput(data), f)
+	}
+	return ui.Run(data, ui.Options{NoAnimation: noAnim, Export: save})
+}
+
+// loadData reads the logs (or builds the sample) and works out everything
+// the slides and the share card show.
+func loadData(opts options, useDemo bool) (ui.Data, error) {
 	var res stats.Result
 	var agents []ui.AgentStatus
 	if useDemo {
@@ -42,12 +58,12 @@ func runSlides(c *cobra.Command, args []string) error {
 	} else {
 		scanned, err := scan(opts)
 		if err != nil {
-			return err
+			return ui.Data{}, err
 		}
 		res = scanned.Recap.Result()
 		agents = agentStatuses(scanned, opts)
 		if res.Prompts == 0 {
-			return fmt.Errorf("no prompts from %d found in your logs. Run `slopdown doctor` to see where I looked, or try `slopdown --demo`", opts.Year)
+			return ui.Data{}, fmt.Errorf("no prompts from %d found in your logs. Run `slopdown doctor` to see where I looked, or try `slopdown --demo`", opts.Year)
 		}
 	}
 
@@ -55,7 +71,12 @@ func runSlides(c *cobra.Command, args []string) error {
 	data := ui.NewData(res, stats.DefaultSlopConfig(), opts.WaterPerPrompt, period)
 	data.Agents = agents
 	data.Demo = useDemo
-	return ui.Run(data, ui.Options{NoAnimation: noAnim})
+	return data, nil
+}
+
+// cardInput picks what the share card needs out of the slide data.
+func cardInput(d ui.Data) card.Input {
+	return card.Input{Result: d.Result, Slop: d.Slop, WaterML: d.WaterML, Demo: d.Demo}
 }
 
 // agentNames are the display names for the welcome checklist.

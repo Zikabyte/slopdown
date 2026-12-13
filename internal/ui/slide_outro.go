@@ -5,6 +5,8 @@ import (
 	"math"
 	"strings"
 	"time"
+
+	"github.com/zikabyte/slopdown/internal/card"
 )
 
 // The closing slide: the Matrix screen from the welcome comes back as a
@@ -184,9 +186,9 @@ func drawShareLines(c *canvas, p Palette, f Frame, y int) {
 	}
 	const title, pad = "Share your year", 2
 	nameW, sizeW := 0, 0
-	for _, sf := range ShareFormats {
+	for _, sf := range card.Formats {
 		nameW = max(nameW, len([]rune(sf.Name)))
-		sizeW = max(sizeW, len([]rune(sf.size())))
+		sizeW = max(sizeW, len([]rune(size(sf))))
 	}
 	inner := 2 + 3 + 1 + nameW + 2 + sizeW
 	boxW := max(inner+2*pad, len([]rune(title))+3) + 2
@@ -195,14 +197,14 @@ func drawShareLines(c *canvas, p Palette, f Frame, y int) {
 	c.text(bx, y, "╭─ ", p.Dim, false)
 	c.text(bx+3, y, title, p.FG, true)
 	c.text(bx+3+len([]rune(title)), y, " "+strings.Repeat("─", boxW-len([]rune(title))-5)+"╮", p.Dim, false)
-	for r := 1; r <= len(ShareFormats); r++ {
+	for r := 1; r <= len(card.Formats); r++ {
 		c.set(bx, y+r, '│', p.Dim, false)
 		c.set(bx+boxW-1, y+r, '│', p.Dim, false)
 	}
-	c.text(bx, y+len(ShareFormats)+1, "╰"+strings.Repeat("─", boxW-2)+"╯", p.Dim, false)
+	c.text(bx, y+len(card.Formats)+1, "╰"+strings.Repeat("─", boxW-2)+"╯", p.Dim, false)
 
 	x := bx + 1 + (boxW-2-inner)/2
-	for i, sf := range ShareFormats {
+	for i, sf := range card.Formats {
 		if f.T < oKeysStart+oKeysStep*float64(i) {
 			continue
 		}
@@ -210,11 +212,11 @@ func drawShareLines(c *canvas, p Palette, f Frame, y int) {
 		c.text(x, row, ">", p.Dim, false)
 		c.text(x+2, row, "["+sf.Key+"]", p.Accent, true)
 		c.text(x+6, row, sf.Name, p.FG, true)
-		c.text(x+6+nameW+2, row, sf.size(), p.Dim, false)
+		c.text(x+6+nameW+2, row, size(sf), p.Dim, false)
 	}
 }
 
-func (s ShareFormat) size() string { return fmt.Sprintf("%d×%d", s.W, s.H) }
+func size(f card.Format) string { return fmt.Sprintf("%d×%d", f.W, f.H) }
 
 // ExportStatus words the outcome of a share attempt for the status line.
 func ExportStatus(path string, err error) string {

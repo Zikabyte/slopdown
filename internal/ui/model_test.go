@@ -7,6 +7,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/zikabyte/slopdown/internal/card"
 )
 
 // fakeSlide lets the model be tested without any real slide.
@@ -140,7 +142,7 @@ func TestShareKeysOnTheClosingSlide(t *testing.T) {
 
 	t.Run("saves in the format of the key", func(t *testing.T) {
 		var got []string
-		export := func(f ShareFormat) (string, error) {
+		export := func(f card.Format) (string, error) {
 			got = append(got, f.ID)
 			return "slopdown-" + f.ID + ".png", nil
 		}
@@ -159,7 +161,7 @@ func TestShareKeysOnTheClosingSlide(t *testing.T) {
 	})
 
 	t.Run("an error is reported, not fatal", func(t *testing.T) {
-		export := func(ShareFormat) (string, error) { return "", errors.New("disk is full") }
+		export := func(card.Format) (string, error) { return "", errors.New("disk is full") }
 		m := NewModel(slides, Data{}, Options{Export: export})
 		m = press(t, m, "right")
 		m = key(t, m, "2")
@@ -170,7 +172,7 @@ func TestShareKeysOnTheClosingSlide(t *testing.T) {
 
 	t.Run("share keys do nothing on other slides", func(t *testing.T) {
 		called := false
-		m := NewModel(slides, Data{}, Options{Export: func(ShareFormat) (string, error) { called = true; return "", nil }})
+		m := NewModel(slides, Data{}, Options{Export: func(card.Format) (string, error) { called = true; return "", nil }})
 		m = key(t, m, "1")
 		if called || m.status != "" {
 			t.Fatal("share keys must only work on the closing slide")

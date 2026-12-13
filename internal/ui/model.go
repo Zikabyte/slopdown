@@ -4,6 +4,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/zikabyte/slopdown/internal/card"
 )
 
 // tickEvery is the animation frame time, about 30 frames per second.
@@ -15,7 +17,7 @@ type Options struct {
 	NoAnimation bool
 	// Export saves a share card in the given format and returns the file name.
 	// It is nil while saving is not available.
-	Export func(f ShareFormat) (string, error)
+	Export func(f card.Format) (string, error)
 }
 
 type tickMsg time.Time
@@ -105,7 +107,7 @@ func (m Model) key(k string) (tea.Model, tea.Cmd) {
 	}
 	// On the closing slide the share keys save a card.
 	if m.slides[m.index].Name() == "outro" {
-		if sf, ok := ShareFormatForKey(k); ok {
+		if sf, ok := card.ForKey(k); ok {
 			return m.share(sf), nil
 		}
 	}
@@ -131,7 +133,7 @@ func (m Model) key(k string) (tea.Model, tea.Cmd) {
 }
 
 // share saves a card in the given format and remembers what to tell the user.
-func (m Model) share(sf ShareFormat) Model {
+func (m Model) share(sf card.Format) Model {
 	m = m.skip()
 	if m.opts.Export == nil {
 		m.status = ExportSoon
