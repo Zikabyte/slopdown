@@ -28,6 +28,17 @@ Download `slopdown_<version>_windows_amd64.zip` (or `arm64`), unzip it, and put 
 .\slopdown.exe --demo
 ```
 
+Or with a package manager:
+
+```powershell
+scoop bucket add zikabyte https://github.com/Zikabyte/scoop-bucket
+scoop install slopdown
+```
+
+```powershell
+winget install Zikabyte.slopdown
+```
+
 [Windows Terminal](https://aka.ms/terminal) gives the best colors.
 
 ### macOS
@@ -47,7 +58,16 @@ If macOS blocks a binary you downloaded in the browser, run `xattr -d com.apple.
 
 ### Linux
 
-Download `slopdown_<version>_linux_amd64.tar.gz` (or `arm64`):
+Download the package for your distribution from the releases page (`amd64` or `arm64`):
+
+```sh
+sudo dpkg -i slopdown_*_linux_amd64.deb                  # Debian, Ubuntu
+sudo rpm -i slopdown_*_linux_amd64.rpm                   # Fedora, RHEL, openSUSE
+sudo apk add --allow-untrusted slopdown_*_linux_amd64.apk  # Alpine
+sudo pacman -U slopdown_*_linux_amd64.pkg.tar.zst        # Arch
+```
+
+Or the plain binary:
 
 ```sh
 tar -xzf slopdown_*_linux_*.tar.gz
