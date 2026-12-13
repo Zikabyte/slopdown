@@ -68,7 +68,7 @@ Flags (on root, persistent):
 Constraints
 
 - Truecolor first, with graceful fallback to 256 and 16 colors. Respect `NO_COLOR`.
-- Must look right at 80x24 and adapt when the terminal is resized.
+- Must look right at 80x24 and adapt when the terminal is resized. **[CALL]** The footer takes two rows: the progress dots centered on the screen, the key hint two columns from the right edge, and one empty row below so nothing sits on the terminal edge. The smallest terminal is therefore 64x21.
 - Animations are short, skippable with any key, and can be turned off with `--no-animation`. **[CALL]** Flag name chosen by the assistant.
 - The PNG share card uses the same visual language as the finale.
 

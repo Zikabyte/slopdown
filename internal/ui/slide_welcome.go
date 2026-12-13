@@ -60,7 +60,7 @@ const (
 	wordH        = digitH + 1
 	boxH         = 5
 	welcomeFixed = wordH + 1 + 2 + 1 + boxH + 1 + 1
-	welcomeGaps  = 5
+	welcomeGaps  = 6
 )
 
 var bootLog = []string{
@@ -90,16 +90,19 @@ func (welcomeSlide) Body(f Frame) string {
 		return c.render(p)
 	}
 
-	// The finished layout needs 17 rows plus up to five gaps. On a short
-	// terminal the less important gaps go first.
-	budget := min(welcomeGaps, max(0, f.H-welcomeFixed))
+	// The finished layout needs 17 rows plus up to six gaps. On a short
+	// terminal the higher-numbered gaps go first.
+	//
+	// The last row stays empty, so the credit never touches the progress dots.
+	h := f.H - 1
+	budget := min(welcomeGaps, max(0, h-welcomeFixed))
 	gap := func(i int) int {
 		if budget > i {
 			return 1
 		}
 		return 0
 	}
-	y := max(0, (f.H-welcomeFixed-budget)/2)
+	y := max(0, (h-welcomeFixed-budget)/2)
 
 	drawWordmark(c, p, t, y)
 	y += wordH + gap(0)
@@ -108,13 +111,13 @@ func (welcomeSlide) Body(f Frame) string {
 	slogan := []rune(welcomeSlogan)
 	n := int(clamp01((t-wDecodeEnd)/(wSloganEnd-wDecodeEnd)) * float64(len(slogan)))
 	c.text((f.W-len(slogan))/2, y, string(slogan[:n]), p.Accent, true)
-	y += 1 + gap(3)
+	y += 1 + gap(2)
 
 	if t >= wSloganEnd {
 		c.centered(y, welcomeLine1, p.FG, false)
 		c.centered(y+1, welcomeLine2, p.Dim, false)
 	}
-	y += 2 + gap(4)
+	y += 2 + gap(5)
 
 	if t >= wSloganEnd {
 		c.centered(y, yearBadge(f.Data), welcomeLight, true)
@@ -124,15 +127,16 @@ func (welcomeSlide) Body(f Frame) string {
 	if t >= wListHead {
 		drawAgentBox(c, p, f, y)
 	}
-	y += boxH + gap(2)
+	y += boxH + gap(4)
 
 	if t >= 1 {
 		c.centered(y, "press → to start", p.Dim, false)
 	}
 
-	// The credit is the last row of the screen, right under the hint when the
-	// terminal is as short as the layout, once the explanation is there.
-	if row := max(y+1, f.H-1); t >= wSloganEnd && row < f.H {
+	// The credit is the last row of the layout, a gap under the hint when
+	// there is room, once the explanation is there.
+	y += 1 + gap(3)
+	if row := max(y, h-1); t >= wSloganEnd && row < h {
 		drawCredit(c, p, row)
 	}
 	return c.render(p)
