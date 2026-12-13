@@ -156,7 +156,7 @@ Notes:
 
 - **Hours spent with AI:** sum of the time between consecutive events inside a session, with each gap **capped at 10 minutes** so a session left open overnight does not inflate the total. Shown as hours, with a friendly comparison underneath (e.g. "about N movies").
 - **Activity heatmap:** one cell per calendar day of the selected year, in the user's local time zone, shaded by number of prompts. Renders as colored blocks with Lip Gloss; seven rows (weekdays) by about 53 columns (weeks). Must still be readable in a narrow terminal (fallback: show by month).
-- **Top programming language:** map the file extension of every file the agent edited or wrote to a language name (`.go` -> Go, `.py` -> Python, ...). Only the language name and percentage are shown. File names and paths are never shown. Extension map lives in one file and is easy to extend. Needs verification against the real log format.
+- **Top programming language:** map the file extension of every file the agent edited or wrote to a language name (`.go` -> Go, `.py` -> Python, ...). Only the language name and percentage are shown. File names and paths are never shown. Extension map lives in one file and is easy to extend. Needs verification against the real log format. **[CALL]** The slide shows a logo of the language, drawn by us as a 14x14 pixel picture in half-block characters (our own simplified drawings, not official artwork; the README disclaimer must cover them). Languages without a drawing get a tile in the language color with a two-letter code, so every language has a picture. Colors and logos live in `internal/ui` (`langcolors.go`, `logos.go`).
 - **Most-used words in prompts:** the top three, each a single word (owner decision, 2026-12-13; it was one word before). Lowercase, letters only, at least 3 characters, stopwords removed (English and Indonesian lists), no words that look like identifiers or secrets. Computed in memory; only the top three words and their counts leave the aggregation step.
 - Top language, decided by the owner: only programming languages count (code plus HTML/CSS). Markdown, TXT, JSON, YAML and SVG are ignored. The parser keeps the lowercase extension only, never the path. Claude Code: `Edit`, `Write`, `MultiEdit`, `NotebookEdit` calls. Codex: the `*** Add File:` and `*** Update File:` headers of the patch passed to the `exec` tool.
 - **[CALL]** Hours: every event of a session counts, tool calls too, and timestamps are sorted per session before gaps are measured. Sessions of two agents running at the same time add up.
@@ -187,6 +187,7 @@ Output, all counts, dates, names and folder paths, never message text:
 - Time taken to discover and parse.
 - Respects `--agent` and `--year`.
 - `--file <path>` parses one log file (needs `--agent claude` or `codex`). `--show-top-words` also prints the most-used words; without it only their counts are shown.
+- `debug render --slide N [--t 0..1] [--width W --height H] [--plain]` prints one slide frame of the demo data. `debug logos [--lang Go] [--plain] [--keys]` shows every language logo (all languages of the extension map) for auditing.
 
 A "prompt" is a message you typed, not a tool result or a system message.
 
