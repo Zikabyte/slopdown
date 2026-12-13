@@ -1,0 +1,75 @@
+# GoReleaser builds the release binaries when a v* tag is pushed (see
+# .github/workflows/release.yml). Check it locally with:
+#   goreleaser check
+#   goreleaser release --snapshot --clean --skip=publish
+version: 2
+project_name: slopdown
+
+builds:
+  - id: slopdown
+    main: .
+    binary: slopdown
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    # No `tags:` on purpose: the developer-only `debug` command must never be
+    # in a release binary (AGENTS.md, section 4.6).
+    ldflags:
+      - -s -w -X github.com/zikabyte/slopdown/cmd.version={{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: slopdown
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  groups:
+    - title: Features
+      regexp: '^feat'
+      order: 0
+    - title: Fixes
+      regexp: '^fix'
+      order: 1
+    - title: Other
+      order: 2
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^chore:'
+      - '^ci:'
+      - '^refactor:'
+
+# The Homebrew cask is only pushed when HOMEBREW_TAP_TOKEN is set, so a
+# release works before the tap repository exists. (GoReleaser replaced
+# `brews` with casks for pre-built binaries.)
+homebrew_casks:
+  - name: slopdown
+    repository:
+      owner: Zikabyte
+      name: homebrew-tap
+      token: '{{ index .Env "HOMEBREW_TAP_TOKEN" }}'
+    skip_upload: '{{ if index .Env "HOMEBREW_TAP_TOKEN" }}false{{ else }}true{{ end }}'
+    homepage: https://github.com/Zikabyte/slopdown
+    description: Your year with AI coding agents, as a terminal slideshow and a share card
+    # The binary is not signed or notarized, so macOS would refuse to run it
+    # without this.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/slopdown"]
+          end
